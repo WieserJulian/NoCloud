@@ -32,10 +32,10 @@ Protokoll-Sonden.
 devices/inventory.yaml  (Basis-Inventar, generiert aus dem Netzwerk-Audit)
         │
         ▼
-Discovery  (Subnet-Scan, mDNS/SSDP, Family-Probing)
+Discovery  (Subnet-Scan, HTTP-Fingerprinting, Family-Probing)
         │
         ▼
-Registry  (Vereinigung von Inventar + Discovery-Funden, Dedup über IP/MAC)
+Registry  (Inventar + übernommene Geräte, Dedup über IP)
         │
         ▼
 Familiendreiber  (drivers/: shelly, meross, tuya, camera_rtsp, energy,
@@ -51,9 +51,9 @@ HA-Entities  (generische Plattformen: switch, sensor, binary_sensor,
    Wird **generiert** aus dem Audit-JSON (`scripts/build_inventory.py`),
    nicht von Hand gepflegt.
 2. **Discovery** — scannt das konfigurierte Subnet (Default
-   `192.168.1.0/24`) und reichert gefundene Geräte an; die zugehörige
-   Family-Driver-Komponente `probe()` bestätigt, ob ein Treffer wirklich
-   diese Familie ist und erreichbar.
+   `192.168.1.0/24`) und reichert gefundene Geräte an; unbekannte Hosts
+   werden per HTTP-Fingerprinting als Übernahme-Kandidaten vorgeschlagen
+   (siehe [„Entdeckung & Übernahme“](#entdeckung--übernahme)).
 3. **Registry** — vereinigt Inventar und Discovery-ergebnisse (Dedup über
    IP/MAC), verwaltet die aktivierten Familien und den Scan-Intervall
    (Default 60 s) und ignorierte IPs.
@@ -75,6 +75,24 @@ HA-Entities  (generische Plattformen: switch, sensor, binary_sensor,
 | `enabled_families` | aktive Familien (Ids aus `const.FAMILIES`) | alle local-fähigen |
 | `scan_interval` | Poll-Intervall in Sekunden | `60` |
 | `ignored_ips` | übersehene IPs (Audit-Hosts u. a.) | `.51`, `.94` |
+
+## Entdeckung & Übernahme
+
+Der Subnet-Scan findet nicht nur die Inventar-Geräte, sondern auch
+**unbekannte Hosts** im LAN. Diese werden per Banner-Fingerprinting
+identifiziert und als Kandidaten **vorgeschlagen** — adoptiert wird nie
+automatisch, die Entscheidung liegt immer beim User.
+
+- **Kandidaten sichtbar via:** `sensor.openhome_pending_adoptions`
+  (Anzahl + Attribut-Liste) und Event `openhome_unknown_devices`
+- **Übernehmen:** `openhome.adopt_device` (IP + Familie, optional Name und
+  Attribute wie Zugangsdaten) — persistiert in der Config-Entry, überlebt
+  Neustarts und Integrations-Updates
+- **Ablehnen:** `openhome.reject_device` (IP) — wird nie wieder
+  gefingerprintet oder vorgeschlagen
+
+Signatur-Tabelle, Beispiele und Grenzen:
+[`docs/ENTDECKUNG.md`](docs/ENTDECKUNG.md).
 
 ## Installation
 
@@ -206,6 +224,9 @@ Konventionen:
   gesteuert" markiert.
 - **Unbekannte ESP-Geräte** (`.23 .47 .156`) sind nicht zugeordnet und
   werden erst nach Klärung der Identität betrachtet.
+- **Unbekannte Hosts** werden nur *vorgeschlagen* (Fingerprinting), nie
+  automatisch übernommen — Entscheidung per `openhome.adopt_device` /
+  `openhome.reject_device`, siehe [`docs/ENTDECKUNG.md`](docs/ENTDECKUNG.md).
 - Einzelne Treiber/Punkte können read-only sein (z. B. reine Sensorik);
   `async_command` wirft dann `NotImplementedError`.
 

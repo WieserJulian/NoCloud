@@ -1,8 +1,8 @@
 {
   "domain": "openhome",
   "name": "OpenHome (Local)",
-  "version": "0.1.0",
-  "documentation": "https://github.com/WieserJulian/openhome",
+  "version": "0.2.0",
+  "documentation": "https://github.com/WieserJulian/OpenHome",
   "codeowners": ["@WieserJulian"],
   "dependencies": [],
   "requirements": [
