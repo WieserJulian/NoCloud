@@ -109,7 +109,7 @@ class HubEngine:
         if self._task is not None:
             return
         self._stop.clear()
-        self._task = asyncio.create_task(self._run(), name="openhome-engine")
+        self._task = asyncio.create_task(self._run(), name="openhome_local-engine")
 
     async def async_stop(self) -> None:
         """Stop the background polling loop."""

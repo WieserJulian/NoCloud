@@ -76,7 +76,7 @@ def _import_aiohttp():
         import aiohttp  # noqa: PLC0415 - lazy on purpose (HA core dep)
     except ImportError as err:
         raise EnergyDependencyError(
-            "The openhome energy driver requires 'aiohttp'. It is part of "
+            "The openhome_local energy driver requires 'aiohttp'. It is part of "
             "Home Assistant core; for standalone use run: pip install aiohttp"
         ) from err
     return aiohttp
@@ -376,7 +376,7 @@ class EnergyDriver(BaseDriver):
                       or detect_subtype(device) or "")
         if subtype != "keba":
             raise NotImplementedError(
-                "openhome energy: only KEBA wallbox entities are writable")
+                "openhome_local energy: only KEBA wallbox entities are writable")
         if key == "switch:charging_enabled":
             params = {"enable": "1" if value else "0"}
         elif key == "number:max_current":

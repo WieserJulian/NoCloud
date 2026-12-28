@@ -5,8 +5,8 @@ import asyncio
 
 import pytest
 
-from custom_components.openhome import discovery
-from custom_components.openhome.discovery import (
+from custom_components.openhome_local import discovery
+from custom_components.openhome_local.discovery import (
     DEFAULT_PROBE_PORTS,
     FAMILY_PROBE_PORTS,
     iter_hosts,

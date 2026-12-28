@@ -1,6 +1,6 @@
 # Entdeckung & Übernahme (Discovery & Adoption)
 
-openhome findet seine Geräte **on the fly**: ein Setup-Sweep scannt bei
+OpenHome (Local) findet seine Geräte **on the fly**: ein Setup-Sweep scannt bei
 jedem Setup/Neustart das LAN, identifiziert unbekannte Hosts per
 Fingerprinting und übernimmt sie — je nach Konfidenz automatisch oder als
 Vorschlag. Ein festes Inventar ist **optional** (siehe README). Dieses
@@ -44,7 +44,7 @@ werden übersprungen.
 
 ## Fingerprinting
 
-Für unbekannte Hosts macht openhome **ein** HTTP-`GET /` auf den offenen
+Für unbekannte Hosts macht OpenHome (Local) **ein** HTTP-`GET /` auf den offenen
 Web-Ports (80/443, Timeout 2 s, max. ~8 KB Antwort, Parallelität begrenzt)
 und gleicht den Banner mit einer Signatur-Tabelle ab:
 
@@ -94,17 +94,17 @@ automatisch übernommen — ohne manuelle Entscheidung:
 - **Sensor** „Ausstehende Geräte“ (`sensor.ausstehende_geraete`):
   Zustand = Anzahl Kandidaten; Attribute = Liste mit `ip`, `family_hint`,
   `ports`, `evidence`.
-- **Event** `openhome_unknown_devices` mit Payload `{ips, hints}` — für
+- **Event** `openhome_local_unknown_devices` mit Payload `{ips, hints}` — für
   Automationen/Nachrichten nutzbar.
 - **Log** (INFO): Discovery-Zusammenfassung mit der Zahl unbekannter Hosts
   und auto-übernommener Geräte (nur IP + Familie).
 
-## Übernahme: `openhome.adopt_device`
+## Übernahme: `openhome_local.adopt_device`
 
 Ein unbekannter Host wird als verwaltetes Gerät übernommen:
 
 ```yaml
-action: openhome.adopt_device
+action: openhome_local.adopt_device
 data:
   ip: "192.168.1.103"
   family: shelly          # Pflicht: eine der 7 Familien
@@ -125,10 +125,10 @@ Verhalten:
   es gibt keinen unsicheren Fallback.
 - **Attribute werden niemals geloggt** (nur IP und Familie).
 
-## Ablehnung: `openhome.reject_device`
+## Ablehnung: `openhome_local.reject_device`
 
 ```yaml
-action: openhome.reject_device
+action: openhome_local.reject_device
 data:
   ip: "192.168.1.109"
 ```
@@ -141,7 +141,7 @@ erscheint danach wieder als Kandidat).
 
 ## Grundregel & Grenzen
 
-- **Vertrauensentscheidung:** openhome steuert nur truly lokal Steuerbare.
+- **Vertrauensentscheidung:** OpenHome (Local) steuert nur truly lokal Steuerbare.
   Cloud-pflichtige Geräte (Echo, Smart-TV, …) bitte **ablehnen** — siehe
   [`EXCLUSIONS.md`](EXCLUSIONS.md).
 - Die **Discovery ist die Source of Truth**: übernommene Geräte leben in

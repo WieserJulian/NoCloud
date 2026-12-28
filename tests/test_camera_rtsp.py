@@ -11,15 +11,15 @@ import asyncio
 
 import pytest
 
-from custom_components.openhome.drivers import camera_rtsp
-from custom_components.openhome.drivers.camera_rtsp import (
+from custom_components.openhome_local.drivers import camera_rtsp
+from custom_components.openhome_local.drivers.camera_rtsp import (
     DRIVER,
     CameraRtspDriver,
     build_rtsp_url,
     build_snapshot_url,
     detect_brand,
 )
-from custom_components.openhome.models import EntityType, OpenHomeDevice
+from custom_components.openhome_local.models import EntityType, OpenHomeDevice
 
 
 # --------------------------------------------------------------------------
@@ -130,7 +130,7 @@ def test_detect_brand_unknown_returns_none():
 # --------------------------------------------------------------------------
 def test_driver_registry_exposes_class():
     # The registry expects a *class* at ``DRIVER`` and instantiates it itself.
-    from custom_components.openhome.drivers.base import BaseDriver
+    from custom_components.openhome_local.drivers.base import BaseDriver
 
     assert DRIVER is CameraRtspDriver
     assert issubclass(DRIVER, BaseDriver)
@@ -139,7 +139,7 @@ def test_driver_registry_exposes_class():
 
 
 def test_registry_lookup_by_family():
-    from custom_components.openhome.drivers import get_driver
+    from custom_components.openhome_local.drivers import get_driver
 
     drv = get_driver("camera")
     assert isinstance(drv, CameraRtspDriver)

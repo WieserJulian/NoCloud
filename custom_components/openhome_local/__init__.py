@@ -132,9 +132,9 @@ async def async_setup_entry(hass, entry):
 
     cfg = merged_entry_config(entry)
 
-    # inventory precedence: HA config dir (openhome/inventory.yaml) >
+    # inventory precedence: HA config dir (openhome_local/inventory.yaml) >
     # bundled package file > dev layout (see registry.resolve_inventory_path)
-    hub = OpenHomeHub.from_config(cfg, config_dir=hass.config.path("openhome"))
+    hub = OpenHomeHub.from_config(cfg, config_dir=hass.config.path("openhome_local"))
 
     container = hass.data.setdefault(DOMAIN, {})
     container["hub"] = hub
@@ -146,7 +146,7 @@ async def async_setup_entry(hass, entry):
     # re-sweeps the LAN.
     await hub.async_start()
 
-    #: IPs already announced via openhome_unknown_devices (event delta diff)
+    #: IPs already announced via openhome_local_unknown_devices (event delta diff)
     announced_unknown: set[str] = set()
     #: auto-adoptions waiting to be persisted (drained in ONE update per batch)
     auto_adopt_queue: list[dict] = []
@@ -185,11 +185,11 @@ async def async_setup_entry(hass, entry):
                 )
 
     def _notify(_event=None):
-        """Fire openhome_updated after changed scan cycles (SYNC).
+        """Fire openhome_local_updated after changed scan cycles (SYNC).
 
         Called synchronously by the engine, so this must not be a coroutine.
         When discovery fingerprinted NEW unknown hosts, additionally fire
-        ``openhome_unknown_devices`` with the candidate IPs and their hints.
+        ``openhome_local_unknown_devices`` with the candidate IPs and their hints.
         Auto-adopted devices are queued for batched persistence.
         """
         hass.bus.async_fire(EVENT_OPENHOME_UPDATED)
@@ -208,20 +208,20 @@ async def async_setup_entry(hass, entry):
     hub.add_listener(_notify)
 
     async def _async_handle_scan_now(call):
-        """Trigger an immediate scan cycle (``openhome.scan_now``)."""
+        """Trigger an immediate scan cycle (``openhome_local.scan_now``)."""
         hub = _require_hub(hass)
         if hub is None:
-            _LOGGER.warning("openhome.scan_now ignored: integration not loaded")
+            _LOGGER.warning("openhome_local.scan_now ignored: integration not loaded")
             return
         changed = await hub.async_refresh()
         _LOGGER.info("Manual scan finished (changed=%s)", changed)
 
     async def _async_handle_adopt_device(call):
-        """Adopt an unknown discovered host (``openhome.adopt_device``)."""
+        """Adopt an unknown discovered host (``openhome_local.adopt_device``)."""
         hub = _require_hub(hass)
         entry = _get_entry(hass)
         if hub is None or entry is None:
-            _LOGGER.warning("openhome.adopt_device ignored: integration not loaded")
+            _LOGGER.warning("openhome_local.adopt_device ignored: integration not loaded")
             return
         ip = str(call.data["ip"]).strip()
         family = call.data["family"]
@@ -251,7 +251,7 @@ async def async_setup_entry(hass, entry):
         except ValueError as err:
             # validators embed ONLY IP strings / key paths / type names —
             # attrs values (which may be credentials) never reach the log
-            _LOGGER.warning("openhome.adopt_device rejected: %s", err)
+            _LOGGER.warning("openhome_local.adopt_device rejected: %s", err)
             return
         apply_adoptions(hub.registry, [device])
         hub.clear_pending(ip)
@@ -264,11 +264,11 @@ async def async_setup_entry(hass, entry):
         _LOGGER.info("Adopted %s as %s", ip, family)
 
     async def _async_handle_reject_device(call):
-        """Reject an unknown discovered host (``openhome.reject_device``)."""
+        """Reject an unknown discovered host (``openhome_local.reject_device``)."""
         hub = _require_hub(hass)
         entry = _get_entry(hass)
         if hub is None or entry is None:
-            _LOGGER.warning("openhome.reject_device ignored: integration not loaded")
+            _LOGGER.warning("openhome_local.reject_device ignored: integration not loaded")
             return
         ip = str(call.data["ip"]).strip()
         cfg = merged_entry_config(entry)

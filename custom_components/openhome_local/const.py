@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Final
 
-DOMAIN: Final = "openhome"
+DOMAIN: Final = "openhome_local"
 
 # --- config entry keys ---
 CONF_SUBNET: Final = "subnet"                      # e.g. "192.168.1.0/24"

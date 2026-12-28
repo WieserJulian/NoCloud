@@ -5,10 +5,10 @@ import asyncio
 
 import pytest
 
-from custom_components.openhome.coordinator import MIN_SCAN_INTERVAL, HubEngine
-from custom_components.openhome.drivers.base import BaseDriver
-from custom_components.openhome.models import EntityType, OpenHomeDevice, OpenHomeEntity
-from custom_components.openhome.registry import DeviceRegistry
+from custom_components.openhome_local.coordinator import MIN_SCAN_INTERVAL, HubEngine
+from custom_components.openhome_local.drivers.base import BaseDriver
+from custom_components.openhome_local.models import EntityType, OpenHomeDevice, OpenHomeEntity
+from custom_components.openhome_local.registry import DeviceRegistry
 
 
 class FakeDriver(BaseDriver):
@@ -161,7 +161,7 @@ async def test_scan_interval_is_clamped():
 
 
 async def test_discovery_updates_online_flags(monkeypatch):
-    from custom_components.openhome import coordinator
+    from custom_components.openhome_local import coordinator
 
     async def fake_scan(subnet, ports=(), timeout=1.0, concurrency=64, exclude=()):
         return {"192.168.1.180": [80]}

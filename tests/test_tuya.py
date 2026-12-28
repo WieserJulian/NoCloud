@@ -22,8 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.openhome.drivers import tuya as tv
-from custom_components.openhome.models import EntityType, OpenHomeDevice
+from custom_components.openhome_local.drivers import tuya as tv
+from custom_components.openhome_local.models import EntityType, OpenHomeDevice
 
 ROOT = Path(__file__).resolve().parents[1]  # .../openhome
 SCRIPT_PATH = ROOT / "scripts" / "tuya_key_extract.py"
@@ -290,7 +290,7 @@ def test_no_forbidden_top_level_imports():
 
 
 def test_driver_metadata():
-    from custom_components.openhome.drivers.base import BaseDriver
+    from custom_components.openhome_local.drivers.base import BaseDriver
 
     # The registry expects a *class* at ``DRIVER`` and instantiates it itself.
     assert tv.DRIVER is tv.TuyaDriver
@@ -302,7 +302,7 @@ def test_driver_metadata():
 
 
 def test_driver_registered_in_registry():
-    from custom_components.openhome.drivers import get_driver
+    from custom_components.openhome_local.drivers import get_driver
 
     inst = get_driver("tuya")
     assert isinstance(inst, tv.TuyaDriver)

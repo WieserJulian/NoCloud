@@ -12,9 +12,9 @@ import textwrap
 
 import pytest
 
-from custom_components.openhome import coordinator
-from custom_components.openhome.api import OpenHomeHub
-from custom_components.openhome.const import (
+from custom_components.openhome_local import coordinator
+from custom_components.openhome_local.api import OpenHomeHub
+from custom_components.openhome_local.const import (
     CONF_ADOPTED_DEVICES,
     CONF_AUTO_ADOPT,
     CONF_ENABLED_FAMILIES,
@@ -23,10 +23,10 @@ from custom_components.openhome.const import (
     CONF_SCAN_INTERVAL,
     CONF_SUBNET,
 )
-from custom_components.openhome.coordinator import HubEngine
-from custom_components.openhome.fingerprint import FingerprintResult
-from custom_components.openhome.models import OpenHomeDevice
-from custom_components.openhome.registry import DeviceRegistry
+from custom_components.openhome_local.coordinator import HubEngine
+from custom_components.openhome_local.fingerprint import FingerprintResult
+from custom_components.openhome_local.models import OpenHomeDevice
+from custom_components.openhome_local.registry import DeviceRegistry
 
 UNKNOWN_IP = "192.168.1.177"
 REJECTED_IP = "192.168.1.178"

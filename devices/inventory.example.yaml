@@ -1,4 +1,4 @@
-# openhome device inventory — EXAMPLE FILE with FICTIONAL devices.
+# OpenHome (Local) device inventory — EXAMPLE FILE with FICTIONAL devices.
 #
 # The integration does NOT require an inventory file: on setup it scans the
 # configured subnet, discovers devices via fingerprinting and adopts them
@@ -8,7 +8,7 @@
 #   cp devices/inventory.example.yaml devices/inventory.yaml
 #   # then edit devices/inventory.yaml with your real devices
 #
-# Schema: custom_components/openhome/models.py::OpenHomeDevice
+# Schema: custom_components/openhome_local/models.py::OpenHomeDevice
 # Tests:  tests/test_inventory.py validates THIS file (CI-safe, no real data).
 meta:
   generated_by: hand-written example

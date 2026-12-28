@@ -12,8 +12,8 @@ import time
 
 import pytest
 
-from custom_components.openhome import fingerprint
-from custom_components.openhome.fingerprint import (
+from custom_components.openhome_local import fingerprint
+from custom_components.openhome_local.fingerprint import (
     GET_REQUEST,
     MAX_BANNER_BYTES,
     FingerprintResult,

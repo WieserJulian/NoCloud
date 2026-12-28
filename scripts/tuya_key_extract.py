@@ -137,8 +137,8 @@ def match_by_mac(devices: list[dict], macs: list[str]) -> dict[str, dict]:
 
 
 def build_inventory_snippet(devices: list[dict]) -> str:
-    """Render devices as an openhome inventory ``attrs`` YAML fragment."""
-    lines = ["# Tuya local credentials for openhome (SECRET — do not commit!)"]
+    """Render devices as an openhome_local inventory ``attrs`` YAML fragment."""
+    lines = ["# Tuya local credentials for openhome_local (SECRET — do not commit!)"]
     for d in devices:
         if not d["device_id"] or not d["local_key"]:
             continue
@@ -262,7 +262,7 @@ Alternative route — HACS integration "tuya_local"
   2. The integration's onboarding asks for your Tuya cloud account
      (email/password or token) and then lists every device WITH its
      device id and local key — copy them from the device info.
-  3. Paste the values into the openhome inventory attrs of the matching
+  3. Paste the values into the openhome_local inventory attrs of the matching
      LAN device (see docs/families/tuya.md):
 
          attrs:
@@ -309,7 +309,7 @@ def _selftest() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Extract Tuya device ids + local keys for openhome.",
+        description="Extract Tuya device ids + local keys for openhome_local.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=HACS_HINT.format(
             ak=ENV_ACCESS_KEY, sk=ENV_SECRET, prog=sys.argv[0],

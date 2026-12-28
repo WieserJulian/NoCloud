@@ -1,7 +1,7 @@
 """Pytest configuration for OpenHome tests.
 
 Adds the project root to ``sys.path`` so tests can import
-``custom_components.openhome.*`` as a namespace package. Driver modules are
+``custom_components.openhome_local.*`` as a namespace package. Driver modules are
 designed to be importable WITHOUT Home Assistant installed (no top-level
 ``homeassistant`` imports), so unit tests run in a plain Python env.
 

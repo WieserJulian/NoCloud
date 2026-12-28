@@ -9,15 +9,19 @@ LAN `192.168.1.0/24` **vollständig lokal**, ohne Hersteller-Cloud.
 
 ---
 
-## Was ist openhome?
+## Was ist OpenHome (Local)?
 
-`openhome` ist eine **Hub-artige Custom-Integration** für Home Assistant mit
-einer klaren Grundregel:
+**OpenHome (Local)** ist eine **Hub-artige Custom-Integration** für Home
+Assistant mit einer klaren Grundregel:
 
 > **Nur Geräte, die wahr lokal steuerbar sind, werden angesteuert.**
 
+Die Integration nutzt die Domain `openhome_local` und ist damit ein
+**Zusatz** zur Home-Assistant-Installation: Sie ersetzt **nicht** die in HA
+Core eingebaute `openhome`-Integration — beide können koexistieren.
+
 Cloud-pflichtige Geräte (Amazon Echo, Dreame, SMARTFOX, …) werden **bewusst
-nicht** von openhome steuerbar gemacht — sie finden sich in
+nicht** von OpenHome (Local) steuerbar gemacht — sie finden sich in
 [`docs/EXCLUSIONS.md`](docs/EXCLUSIONS.md) mit Begründung.
 
 Die Integration wurde aus einem echten Netzwerk-Audit der
@@ -54,13 +58,13 @@ HA-Entities  (generische Plattformen: switch, sensor, binary_sensor,
    inventar-verwaltete Geräte (Dedup über IP/MAC), verwaltet die
    aktivierten Familien und den Scan-Intervall (Default 60 s) und
    ignorierte IPs.
-3. **Inventar-Datei (optional)** — openhome braucht **keine**
+3. **Inventar-Datei (optional)** — OpenHome (Local) braucht **keine**
    Inventar-Datei: die Discovery findet die Geräte live. Wer nonetheless
    ein Basis-Inventar pflegen will, legt `inventory.yaml` in
-   `<config>/openhome/` ab (Vorlage: `devices/inventory.example.yaml`,
+   `<config>/openhome_local/` ab (Vorlage: `devices/inventory.example.yaml`,
    fiktive Geräte). Ein echtes Inventar wird aus einem Netzwerk-Audit
    generiert (`scripts/build_inventory.py`) und bleibt lokal.
-4. **Familiendreiber** (`custom_components/openhome/drivers/`) — pro Familie
+4. **Familiendreiber** (`custom_components/openhome_local/drivers/`) — pro Familie
    ein Modul mit einer `BaseDriver`-Subklasse
    (`probe` / `async_update` / `async_command` / `async_close`). Die
    Treiber-Registry lädt sie lazy und fehler tolerant — fehlt ein Modul,
@@ -94,11 +98,11 @@ Banner-Fingerprinting identifiziert.
 
 - **Kandidaten sichtbar via:** Sensor „Ausstehende Geräte“
   (`sensor.ausstehende_geraete`; Anzahl + Attribut-Liste) und Event
-  `openhome_unknown_devices`
-- **Übernehmen:** `openhome.adopt_device` (IP + Familie, optional Name und
+  `openhome_local_unknown_devices`
+- **Übernehmen:** `openhome_local.adopt_device` (IP + Familie, optional Name und
   Attribute wie Zugangsdaten) — persistiert in der Config-Entry, überlebt
   Neustarts und Integrations-Updates
-- **Ablehnen:** `openhome.reject_device` (IP) — wird nie wieder
+- **Ablehnen:** `openhome_local.reject_device` (IP) — wird nie wieder
   gefingerprintet oder vorgeschlagen
 
 Signatur-Tabelle, Beispiele und Grenzen:
@@ -108,12 +112,12 @@ Signatur-Tabelle, Beispiele und Grenzen:
 
 **Variante A — HACS (empfohlen):**
 Dieses Repo als benutzerdefinierte Repository in HACS eintragen
-(Kategorie *Integration*, Slug `openhome`) und installieren.
+(Kategorie *Integration*, Repository `WieserJulian/OpenHome`) und installieren.
 
 **Variante B — manuell:**
-Den Ordner `custom_components/openhome` aus diesem Repo nach
-`<config>/custom_components/openhome` kopieren, sodass die Struktur
-`<config>/custom_components/openhome/manifest.json` ergibt.
+Den Ordner `custom_components/openhome_local` aus diesem Repo nach
+`<config>/custom_components/openhome_local` kopieren, sodass die Struktur
+`<config>/custom_components/openhome_local/manifest.json` ergibt.
 
 **Danach in beiden Fällen:**
 
@@ -122,6 +126,15 @@ Den Ordner `custom_components/openhome` aus diesem Repo nach
    **„OpenHome (Local)“** einrichten.
 3. Subnet, Familien und Scan-Intervall prüfen; die Entities erscheinen
    automatisch, sobald die Treiber die Geräte erreicht haben.
+
+> **Migration ab v0.2.1 (Domain-Wechsel):** Frühere Versionen verwendeten die
+> Domain `openhome` und haben damit die in HA Core eingebaute `openhome`-
+> Integration verdrängt. Ab v0.2.1 heißt die Domain `openhome_local` — die
+> Integration ist ein Zusatz und ersetzt nichts. Vorhandene Installationen
+> einmalig bereinigen: die alte Config-Entry („OpenHome (Local)“ mit Domain
+> `openhome`) entfernen und die Integration neu einrichten. Übernommene/
+> abgelehnte Geräte gehen dabei verloren (der Setup-Sweep findet sie danach
+> erneut).
 
 > Eine Inventar-Datei ist **nicht nötig**: der Setup-Sweep findet die
 > Geräte beim ersten Setup live und übernimmt hoch konfidente Treffer
@@ -161,7 +174,8 @@ nicht mit ausgeliefert — es ist optional und bleibt lokal (s. o.).
 
 Zwei Familien brauchen einmalig Schlüssel aus dem jeweiligen
 Hersteller-Konto. **Diese Schlüssel gehören ausschließlich in die
-openhome-Konfigurationsdaten — niemals in `inventory.yaml`, Git oder Logs.**
+Konfigurationsdaten von OpenHome (Local) — niemals in `inventory.yaml`,
+Git oder Logs.**
 
 ### Meross (11 Geräte)
 
@@ -171,7 +185,8 @@ Meross-Geräte sprechen nach der einmaligen Key-Extraktion vollständig lokal
 1. Lokalen Schlüssel (`local key`) pro Gerät aus dem Meross-Konto ziehen —
    z. B. mit der HACS-Integration **meross_lan** (aus dem
    `meross_cloud`-Ökosystem) oder direkt über die Meross-API.
-2. Schlüssel in der openhome-Config hinterlegen; danach steuert openhome
+2. Schlüssel in der Konfiguration von OpenHome (Local) hinterlegen; danach
+   steuert die Integration
    die Geräte direkt per lokalem MQTT — die Meross-Cloud ist nur noch für
    Firmware-Updates relevant und kann per Firewall/DNS blockiert werden.
 
@@ -183,7 +198,7 @@ Neuere Tuya-Firmware exponiert das **Lokale-Netzwerk-Protokoll auf TCP
 1. Local-Keys einmalig aus dem Tuya-Cloud-Konto extrahieren — z. B. mit der
    HACS-Integration **tuya_local** (Nachfolger von LocalTuya) oder über die
    Tuya-IoT-Platform-API.
-2. Keys in der openhome-Konfiguration hinterlegen; der `tuya`-Treiber
+2. Keys in der Konfiguration von OpenHome (Local) hinterlegen; der `tuya`-Treiber
    spricht die Geräte danach lokal (verschlüsselter Handshake auf 6668).
 3. Optional: Tuya-Cloud-Domains per DNS-Sinkhole/VLAN blocken — die Geräte
    bleiben lokal funktionsfähig und verlieren nur OTA-Updates.
@@ -194,7 +209,7 @@ via Smart-Life-App könnte die lokale API jedoch öffnen.
 
 ## Nicht lokal steuerbar
 
-Alle Geräte, die openhome **nicht** steuert (Cloud-zwingend, Identität unklar
+Alle Geräte, die OpenHome (Local) **nicht** steuert (Cloud-zwingend, Identität unklar
 oder eigener Integration überlassen), sind vollständig mit Begründung in
 **[`docs/EXCLUSIONS.md`](docs/EXCLUSIONS.md)** dokumentiert: 10× Echo,
 Smart-TV/Fire TV, Dreame, Orbit, DREO, BroadLink, SMARTFOX, unbekannte
@@ -205,7 +220,7 @@ ESP-Geräte, 5× Tuya-Cloud-only, ein Smartphone sowie BL-NET/Samsung-AC/WINET
 
 ```bash
 # Tests (benötigt pytest; PyYAML optional — sonst Skip der Inventory-Tests)
-cd openhome
+cd OpenHome
 python3 -m pytest tests -q
 
 # inventory.yaml aus dem Audit-JSON neu erzeugen
@@ -237,14 +252,14 @@ Konventionen:
 - **Meross:** ohne einmalige Key-Extraktion keine lokale Ansteuerung.
 - **BL-NET, Samsung-Klimagerät, WiNET-Ofen** werden von ihren bestehenden
   Integrationen (`ta_blnet`, `samsung_ac_local`, `winet`) betreut und
-  sind in der Inventory mit Familie `""` als „nicht durch openhome
+  sind in der Inventory mit Familie `""` als „nicht durch OpenHome (Local)
   gesteuert" markiert.
 - **Unbekannte ESP-Geräte** sind nicht zugeordnet und werden erst nach
   Klärung der Identität betrachtet.
 - **Auto-Adopt**: nur Treffer mit *hoher* Erkennungs-Sicherheit werden
   automatisch übernommen (per Option `auto_adopt` abschaltbar); unsichere
-  Hosts bleiben Kandidaten (`openhome.adopt_device` /
-  `openhome.reject_device`). Übernommene und abgelehnte Geräte lassen
+  Hosts bleiben Kandidaten (`openhome_local.adopt_device` /
+  `openhome_local.reject_device`). Übernommene und abgelehnte Geräte lassen
   sich aktuell nicht wieder entfernen (weder per Service noch UI) —
   Workaround: Integration entfernen und neu einrichten. Details:
   [`docs/ENTDECKUNG.md`](docs/ENTDECKUNG.md).

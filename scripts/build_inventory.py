@@ -24,7 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 try:
-    from custom_components.openhome import const  # noqa: E402
+    from custom_components.openhome_local import const  # noqa: E402
 except Exception:  # pragma: no cover - fall back to minimal constants
     const = None
 
@@ -50,7 +50,7 @@ CLOUD_ONLY_REASONS = {
 TUYA_NO_LOCAL_REASON = "kein lokaler Port 6668 — nur Tuya-Cloud"
 UNASSIGNED_REASON = "unzugeordnet/pruefen"
 
-# Devices owned by existing dedicated integrations (NOT controlled by openhome).
+# Devices owned by existing dedicated integrations (NOT controlled by openhome_local).
 OWN_INTEGRATION = {
     "bl-net": ("ta_blnet", "BL-NET"),
     "samsung ac": ("samsung_ac_local", "Samsung-Klimageraet"),
@@ -86,15 +86,15 @@ def classify(dev: dict) -> dict:
     if "bl-net" in hay or "uvr1611" in hay:
         return _entry(dev, "", True, "",
                       "Bestehende eigene Integration: ta_blnet — "
-                      "wird von openhome NICHT gesteuert.")
+                      "wird von openhome_local NICHT gesteuert.")
     if "winet" in hay:
         return _entry(dev, "", True, "",
                       "Bestehende eigene Integration: winet — "
-                      "wird von openhome NICHT gesteuert. Aktuell offline.")
+                      "wird von openhome_local NICHT gesteuert. Aktuell offline.")
     if "samsung" in hay and ("klimager" in hay or "ar50f" in hay):
         return _entry(dev, "", True, "",
                       "Bestehende eigene Integration: samsung_ac_local — "
-                      "wird von openhome NICHT gesteuert.")
+                      "wird von openhome_local NICHT gesteuert.")
 
     # --- 2) Cloud-only families (documented, NOT controlled) ---------------
     if "echo" in model and "amazon" in hay:
@@ -164,7 +164,7 @@ def classify(dev: dict) -> dict:
     if "smartphone" in model:
         note = "Privates Endgeraet (randomized MAC) — keine Integration."
     elif "drucker" in (dev.get("cat") or "").lower() or "hp " in vendor:
-        note = "Drucker — lokaler Druck moeglich, nicht Teil von openhome."
+        note = "Drucker — lokaler Druck moeglich, nicht Teil von openhome_local."
     elif "internetradio" in model:
         note = "Internetradio — braucht Streaming-Dienste (Cloud)."
     elif "offline" in model:
@@ -209,9 +209,9 @@ def dump_yaml(devices: list[dict], source: str) -> str:
     except ImportError:
         return _dump_yaml_manual(meta, devices)
     header = (
-        "# openhome device inventory — generated, do not edit by hand.\n"
+        "# OpenHome (Local) device inventory — generated, do not edit by hand.\n"
         "# Regenerate with: python3 scripts/build_inventory.py\n"
-        "# Schema: custom_components/openhome/models.py::OpenHomeDevice\n"
+        "# Schema: custom_components/openhome_local/models.py::OpenHomeDevice\n"
     )
     body = yaml.safe_dump(
         {"meta": meta, "devices": devices},
@@ -236,9 +236,9 @@ def _q(s: str) -> str:
 def _dump_yaml_manual(meta: dict, devices: list[dict]) -> str:
     """Minimal YAML emitter used when PyYAML is not installed."""
     lines = [
-        "# openhome device inventory — generated, do not edit by hand.",
+        "# OpenHome (Local) device inventory — generated, do not edit by hand.",
         "# Regenerate with: python3 scripts/build_inventory.py",
-        "# Schema: custom_components/openhome/models.py::OpenHomeDevice",
+        "# Schema: custom_components/openhome_local/models.py::OpenHomeDevice",
         "meta:",
     ]
     for k, v in meta.items():

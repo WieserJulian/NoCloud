@@ -5,8 +5,8 @@ import textwrap
 
 import pytest
 
-from custom_components.openhome.models import OpenHomeDevice
-from custom_components.openhome.registry import (
+from custom_components.openhome_local.models import OpenHomeDevice
+from custom_components.openhome_local.registry import (
     DeviceRegistry,
     load_inventory,
     parse_device,

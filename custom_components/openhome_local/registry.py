@@ -29,20 +29,20 @@ def inventory_candidates(config_dir: str | Path | None = None) -> list[Path]:
 
     Precedence (deterministic, documented):
 
-    1. ``config_dir`` when given — HA passes ``hass.config.path("openhome")``
+    1. ``config_dir`` when given — HA passes ``hass.config.path("openhome_local")``
        here, so users can drop a personalized ``inventory.yaml`` into the
        config directory (takes precedence over the bundled file),
-    2. installed layout: ``custom_components/openhome/devices/inventory.yaml``,
-    3. development layout: ``<repo>/openhome/devices/inventory.yaml``.
+    2. installed layout: ``custom_components/openhome_local/devices/inventory.yaml``,
+    3. development layout: ``<repo>/openhome_local/devices/inventory.yaml``.
     """
     candidates: list[Path] = []
     if config_dir:
         candidates.append(Path(config_dir) / Path(INVENTORY_RELPATH).name)
     candidates.extend(
         [
-            # installed layout: custom_components/openhome/devices/inventory.yaml
+            # installed layout: custom_components/openhome_local/devices/inventory.yaml
             _PKG_DIR / INVENTORY_RELPATH,
-            # development layout: <repo>/openhome/devices/inventory.yaml
+            # development layout: <repo>/openhome_local/devices/inventory.yaml
             _PKG_DIR.parent.parent / INVENTORY_RELPATH,
         ]
     )

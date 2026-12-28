@@ -15,8 +15,8 @@ import struct
 
 import pytest
 
-from custom_components.openhome.drivers import climate as climate_mod
-from custom_components.openhome.drivers.climate import (
+from custom_components.openhome_local.drivers import climate as climate_mod
+from custom_components.openhome_local.drivers.climate import (
     LUXTRONIK_CORE_MAP,
     ClimateDriver,
     ModbusError,
@@ -27,7 +27,7 @@ from custom_components.openhome.drivers.climate import (
     _humanize,
     _slug,
 )
-from custom_components.openhome.models import EntityType, OpenHomeDevice
+from custom_components.openhome_local.models import EntityType, OpenHomeDevice
 
 
 # ---------------------------------------------------------------------------
@@ -171,7 +171,7 @@ def test_detect_subtype_by_ports():
 
 
 def test_detect_subtype_ip_hints_last_resort(monkeypatch):
-    from custom_components.openhome.drivers import climate as climate_mod
+    from custom_components.openhome_local.drivers import climate as climate_mod
 
     # _IP_HINTS ships EMPTY (real network layouts are user-specific and
     # must not be published); exercise the last-resort mechanism with
@@ -197,7 +197,7 @@ def test_detect_subtype_ip_hints_last_resort(monkeypatch):
 
 
 def test_driver_registry_alias():
-    from custom_components.openhome.drivers import get_driver
+    from custom_components.openhome_local.drivers import get_driver
 
     assert climate_mod.DRIVER is ClimateDriver
     inst = get_driver("climate")

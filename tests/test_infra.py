@@ -12,8 +12,8 @@ import json
 
 import pytest
 
-from custom_components.openhome.drivers import infra
-from custom_components.openhome.drivers.infra import (
+from custom_components.openhome_local.drivers import infra
+from custom_components.openhome_local.drivers.infra import (
     DRIVER,
     KEY_BATTERY,
     KEY_CPU,
@@ -57,7 +57,7 @@ from custom_components.openhome.drivers.infra import (
     xor_autokey,
     xor_autokey_decrypt,
 )
-from custom_components.openhome.models import EntityType, OpenHomeDevice
+from custom_components.openhome_local.models import EntityType, OpenHomeDevice
 
 
 # --------------------------------------------------------------------------
@@ -415,7 +415,7 @@ class TestDriverContract:
             model="BL-NET Bootloader (Technische Alternative, UVR1611-CAN)",
         )
         assert _run(driver.probe(None, dev)) is False
-        assert "ta_blnet" in dev.attrs.get("openhome_note", "")
+        assert "ta_blnet" in dev.attrs.get("openhome_local_note", "")
 
     def test_probe_never_raises(self, monkeypatch):
         async def raising_http(*args, **kwargs):

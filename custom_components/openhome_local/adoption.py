@@ -81,7 +81,7 @@ def adopt_guard(
     rejected: Iterable[str] | None = None,
     known: Iterable[str] | None = None,
 ) -> str | None:
-    """Pure guard for ``openhome.adopt_device``: block reason or ``None``.
+    """Pure guard for ``openhome_local.adopt_device``: block reason or ``None``.
 
     Blocks IPs on the ignore list (``ignored``), previously rejected IPs
     (``rejected``) and IPs already managed from the (bundled) inventory
@@ -132,7 +132,7 @@ def build_adopted_device(
 ) -> dict:
     """Build a JSON-serializable device dict for an adopted host.
 
-    The dict matches :class:`~custom_components.openhome.models.OpenHomeDevice`
+    The dict matches :class:`~custom_components.openhome_local.models.OpenHomeDevice`
     fields so ``registry.parse_device`` accepts it. *hint* is the fingerprint
     entry from ``HubEngine.pending_adoptions`` (may be ``None``); its ports are
     used as a fallback and its discovery evidence is merged into ``attrs``.
@@ -225,7 +225,7 @@ def adopt_ip(
     pending: dict | None = None,
     known_families: Iterable[str] | None = None,
 ) -> tuple[dict, list[dict]]:
-    """Service-handler helper for ``openhome.adopt_device`` (pure).
+    """Service-handler helper for ``openhome_local.adopt_device`` (pure).
 
     Builds the device dict (ports/hint taken from *pending* when present) and
     appends it to the existing *adopted_devices* list (an existing entry for
@@ -255,7 +255,7 @@ def adopt_ip(
 
 
 def reject_ip(ip: str, rejected_ips: list[str] | None = None) -> list[str]:
-    """Service-handler helper for ``openhome.reject_device`` (pure).
+    """Service-handler helper for ``openhome_local.reject_device`` (pure).
 
     Returns the updated rejected-IP list with *ip* appended (deduplicated).
     """

@@ -3,6 +3,6 @@
   "documentation": "https://github.com/WieserJulian/OpenHome",
   "readme": "README.md",
   "homeassistant": "2025.1.0",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "render_readme": true
 }

@@ -16,8 +16,8 @@ import types
 
 import pytest
 
-from custom_components.openhome.drivers import shelly as shelly_mod
-from custom_components.openhome.drivers.shelly import (
+from custom_components.openhome_local.drivers import shelly as shelly_mod
+from custom_components.openhome_local.drivers.shelly import (
     POWER_FIELDS,
     ShellyApiError,
     ShellyConnectionError,
@@ -28,7 +28,7 @@ from custom_components.openhome.drivers.shelly import (
     _first_number,
     _momentary_duration,
 )
-from custom_components.openhome.models import EntityType, OpenHomeDevice
+from custom_components.openhome_local.models import EntityType, OpenHomeDevice
 
 
 def make_device(ip: str = "192.168.1.222", name: str = "Test Shelly",
@@ -714,7 +714,7 @@ def test_module_exposes_driver_singleton():
 
 
 def test_driver_registry_resolves_shelly():
-    from custom_components.openhome.drivers import get_driver
+    from custom_components.openhome_local.drivers import get_driver
 
     driver = get_driver("shelly")
     assert isinstance(driver, ShellyDriver)

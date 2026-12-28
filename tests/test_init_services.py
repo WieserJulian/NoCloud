@@ -1,4 +1,4 @@
-"""Offline smoke tests for the HA glue in ``custom_components/openhome``.
+"""Offline smoke tests for the HA glue in ``custom_components/openhome_local``.
 
 Home Assistant (and voluptuous) are NOT installed in the test env: a minimal
 ``voluptuous`` stub is injected into ``sys.modules`` and a ``FakeHass``
@@ -16,7 +16,7 @@ import sys
 import types
 from pathlib import Path
 
-from custom_components.openhome.const import (
+from custom_components.openhome_local.const import (
     CONF_ADOPTED_DEVICES,
     CONF_ENABLED_FAMILIES,
     CONF_IGNORED_IPS,
@@ -27,7 +27,7 @@ from custom_components.openhome.const import (
     EVENT_OPENHOME_UPDATED,
 )
 
-INTEGRATION = "custom_components.openhome"
+INTEGRATION = "custom_components.openhome_local"
 
 
 # ---------------------------------------------------------------------------
@@ -169,7 +169,7 @@ def adopted(ip, family="shelly"):
 
 async def test_setup_registers_services_and_starts_sweep(monkeypatch, tmp_path):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry = make_entry()
@@ -199,7 +199,7 @@ async def test_setup_registers_services_and_starts_sweep(monkeypatch, tmp_path):
 
 async def test_adopt_device_service_fires_event_and_persists(monkeypatch, tmp_path):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry = make_entry()
@@ -223,7 +223,7 @@ async def test_adopt_device_service_fires_event_and_persists(monkeypatch, tmp_pa
 
 async def test_reject_device_service_persists(monkeypatch, tmp_path):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry = make_entry()
@@ -248,7 +248,7 @@ async def test_reject_device_service_persists(monkeypatch, tmp_path):
 
 async def test_auto_adopt_persistence_is_batched(monkeypatch, tmp_path):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry = make_entry()
@@ -288,7 +288,7 @@ async def test_auto_adopt_persistence_is_batched(monkeypatch, tmp_path):
 
 async def test_auto_adopt_same_ip_replaces_persisted_entry(monkeypatch, tmp_path):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry = make_entry(
@@ -315,7 +315,7 @@ async def test_auto_adopt_same_ip_replaces_persisted_entry(monkeypatch, tmp_path
 
 async def test_stale_handler_resolves_fresh_hub_after_reload(monkeypatch, tmp_path):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry1 = make_entry(entry_id="entry-1")
@@ -340,7 +340,7 @@ async def test_stale_handler_resolves_fresh_hub_after_reload(monkeypatch, tmp_pa
 
 async def test_service_noop_when_integration_unloaded(monkeypatch, tmp_path):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry = make_entry()
@@ -359,9 +359,9 @@ async def test_service_noop_when_integration_unloaded(monkeypatch, tmp_path):
 
 async def test_adopt_guard_blocks_ignored_rejected_inventory(monkeypatch, tmp_path):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
-    cfg_dir = tmp_path / "cfg" / "openhome"
+    cfg_dir = tmp_path / "cfg" / "openhome_local"
     cfg_dir.mkdir(parents=True)
     (cfg_dir / "inventory.yaml").write_text(
         "- ip: 10.9.0.5\n  family: shelly\n  name: Inv\n  local: true\n",
@@ -406,7 +406,7 @@ async def test_adopt_device_invalid_ip_no_raise_clean_warning(
     monkeypatch, tmp_path, caplog
 ):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry = make_entry()
@@ -435,7 +435,7 @@ async def test_adopt_device_unsafe_attrs_rejected_without_leak(
     monkeypatch, tmp_path, caplog
 ):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry = make_entry()
@@ -468,7 +468,7 @@ async def test_adopt_device_unsafe_attrs_rejected_without_leak(
 
 async def test_adopt_device_unknown_family_no_raise(monkeypatch, tmp_path, caplog):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry = make_entry()
@@ -496,7 +496,7 @@ async def test_adopt_device_unknown_family_no_raise(monkeypatch, tmp_path, caplo
 
 async def test_options_overlay_used_by_setup_and_handlers(monkeypatch, tmp_path):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
     entry = FakeEntry(
@@ -533,7 +533,7 @@ async def test_options_overlay_used_by_setup_and_handlers(monkeypatch, tmp_path)
 
 async def test_auto_adopt_option_reaches_engine(monkeypatch, tmp_path):
     _install_vol_stub(monkeypatch)
-    import custom_components.openhome as oh_init
+    import custom_components.openhome_local as oh_init
 
     hass = FakeHass(config_dir=str(tmp_path / "cfg"))
 

@@ -1,6 +1,6 @@
-# openhome — Plan: Status & Todos
+# OpenHome (Local) — Plan: Status & Todos
 
-Stand: 28.12.2026 (v0.2.0-Release-Vorbereitung)
+Stand: 28.12.2026 (v0.2.1 — Domain-Wechsel `openhome` → `openhome_local`)
 
 Hub-artige Home-Assistant-Custom-Integration, die die beim Netzwerk-Audit
 (108 Geräte in 192.168.1.0/24, 26.12.2026) gefundenen Geräte
@@ -9,7 +9,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 
 ---
 
-## ✅ Status: fertig (v0.2.0 — Release-Vorbereitung läuft)
+## ✅ Status: fertig (v0.2.1 — Domain-Wechsel + Release)
 
 ### Kern (Pure Logic, ohne HA-Import testbar)
 | Datei | Inhalt |
@@ -21,7 +21,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 | `api.py` | `OpenHomeHub`-Fassade: Queries, Command-Dispatch, Listener-Fanout |
 
 ### HA-Einbindung
-- `__init__.py` (Setup/Unload, `scan_now`-Service, `openhome_updated`-Event), `config_flow.py` (User- + Options-Flow), 8 Entity-Plattformen (`sensor`/`switch`/`binary_sensor`/`climate`/`number`/`select`/`button`/`camera`) + `entity.py`-Basis, `strings.json` + `translations/de.json`, `services.yaml`, `manifest.json` (Requirements: aiohttp, paho-mqtt, cryptography)
+- `__init__.py` (Setup/Unload, `scan_now`-Service, `openhome_local_updated`-Event), `config_flow.py` (User- + Options-Flow), 8 Entity-Plattformen (`sensor`/`switch`/`binary_sensor`/`climate`/`number`/`select`/`button`/`camera`) + `entity.py`-Basis, `strings.json` + `translations/de.json`, `services.yaml`, `manifest.json` (Requirements: aiohttp, paho-mqtt, cryptography)
 
 ### Familiendreiber (7)
 | Driver | Geräte | Protokoll | Tests |
@@ -44,8 +44,8 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - `adoption.py` — reine Hilfsfunktionen: Gerät bauen/übernehmen/ablehnen, Kandidaten-Delta, `adopt_guard` (Ignore-/Reject-/Inventar-IPs)
 - `HubEngine`: `pending_adoptions`, `rejected_ips`, Rate-Limit pro Sitzung (je Host einmal); **Setup-Sweep**: erster Scan-Zyklus startet sofort bei jedem Setup/Neustart (non-blocking)
 - **Auto-Adopt**: hoch konfidente Treffer lokal-fähiger Familien werden automatisch übernommen (Option `auto_adopt`, Default `true`); unsichere bleiben Kandidaten
-- Services `openhome.adopt_device` / `openhome.reject_device` — persistiert in der Config-Entry (`adopted_devices`/`rejected_ips`), überlebt Neustarts + Integration-Updates
-- Event `openhome_unknown_devices` + Diagnose-Sensor „Ausstehende Geräte" (`sensor.ausstehende_geraete`, Translations-Key `pending_adoptions`)
+- Services `openhome_local.adopt_device` / `openhome_local.reject_device` — persistiert in der Config-Entry (`adopted_devices`/`rejected_ips`), überlebt Neustarts + Integration-Updates
+- Event `openhome_local_unknown_devices` + Diagnose-Sensor „Ausstehende Geräte" (`sensor.ausstehende_geraete`, Translations-Key `pending_adoptions`)
 - Doku: `docs/ENTDECKUNG.md` + README-Abschnitt (umgeschrieben: Inventar optional, Setup-Sweep, Auto-Adopt); Version 0.2.0
 - Limitation (dokumentiert): ein auto-übernommenes Gerät lässt sich nicht per `reject_device` entfernen (Config-Entry-Eintrag manuell löschen)
 
@@ -56,7 +56,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - Integrationsschlichter erledigt: Climate-Key-Mapping (`hvac_mode`→`climate:main`), Inventory-Wrapper im Registry, Manifest-Requirements
 - Repo initialisiert (28.12.2026): `main`, erster Commit `42d38f9`, CI-Workflow `tests.yml` (compileall + pytest, Python 3.12), `CODEOWNERS`/`requirements_test.txt` angelegt
 
-### Nicht von openhome gesteuert (bewusst)
+### Nicht von OpenHome (Local) gesteuert (bewusst)
 - BL-NET → `ta_blnet`, Samsung AC → `samsung_ac_local`, WiNET-Ofen → `winet` (eigene Integrationen)
 - 37 Cloud-only-Geräte (Echo ×10, Smart-TV, Fire TV, Dreame, Orbit, DREO ×2, BroadLink, SMARTFOX, ESP ×3, Smartphone, Tuya ohne 6668 ×5)
 
@@ -71,6 +71,13 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - **Härtung B4/B5 (fertig)**: IP-Validierung (`ipaddress.ip_address`) in `build_adopted_device`/`parse_device`, Adopt-Handler fängt `ValueError` ab; Attrs-JSON-Safety (`_assert_json_safe`: rekursiv, Fehler nennt nur Typ-Name + Pfad, nie Wert-Inhalt); +27 Tests (Adoption 55, Registry 17, Services 13)
 - **Test-Fixtures final sanitisiert**: restliche echte IPs in `tests/` auf freie Slots gemappt (177–182, 204/205), `test_discovery.py` nutzt fiktives `10.42.0.0/24`; Kurzform-Leaks eliminiert
 - **Release (durchgeführt)**: `devices/inventory.yaml` per `git rm --cached` + History-Rewrite (`filter-branch` über `b1b9b23..HEAD`) entfernt und alle unpushed Commits auf GitHub-noreply umauthorisiert; frischer Klon verifiziert (pytest grün, kein Inventar im Klon); Push `main` + Tag `v0.2.0`
+
+### v0.2.1: Domain-Wechsel `openhome` → `openhome_local` (28.12.2026)
+- **Urache**: HA Core bringt seit 2022.6 eine eigene eingebaute `openhome`-Integration mit; unsere Custom-Integration verdrängte sie (HA-Warnung „This replaces the built-in openhome integration")
+- **Fix**: Domain `openhome_local` — die Integration ist jetzt ein **Zusatz** und koexistiert mit der eingebauten `openhome`-Integration; Produktname bleibt „OpenHome (Local)"
+- **Umfang**: Ordner `custom_components/openhome_local/`, `manifest.json` (Domain/Logger/Version), `const.py` (DOMAIN; Events leiten sich automatisch ab), Service-/Event-Namen (`openhome_local.scan_now`/`adopt_device`/`reject_device`, `openhome_local_updated`, `openhome_local_unknown_devices`), Config-Pfad `<config>/openhome_local/`, Attr-Key `openhome_local_note`, Skripte, Tests, Doku
+- **Versions-Bump**: `manifest.json` + `hacs.json` auf **0.2.1**, Tag `v0.2.1`
+- **Migration (dokumentiert in README)**: bestehende Installationen mit alter Domain `openhome` haben verwaiste Config-Entries → Integration entfernen und neu einrichten (übernommene/abgelehnte Geräte gehen verloren, Setup-Sweep findet sie erneut)
 
 ---
 
@@ -109,7 +116,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 
 ### Backlog (Ideen)
 - [ ] **Un-Adopt/Un-Reject**: Service oder Options-Flow-Feld zum Entfernen übernommener/abgelehner Geräte (aktuell nur „Integration löschen + neu einrichten"; v0.2.0 dokumentiert als Limitation)
-- [ ] Szenen/Automation-Helper: `openhome_updated`-Event für Automationsnutzen ausbauen
+- [ ] Szenen/Automation-Helper: `openhome_local_updated`-Event für Automationsnutzen ausbauen
 - [ ] Diagnostics-Support (`homeassistant.helpers.diagnostic`) für Bugreports
 - [ ] Inventory-Neugenerierung als Service/Automatin (Audit ist Momentaufnahme)
 - [ ] Energy: Fronius-Ohmpilot-Modus (älteres Fronius-Modell) falls bestätigt — EVU-Preise/Tarife optional

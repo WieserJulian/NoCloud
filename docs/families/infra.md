@@ -1,6 +1,6 @@
 # Familie: Infrastruktur (Synology / UniFi / APC / TP-Link / FRITZ!Box) — rein lokal
 
-**Treiber:** `custom_components/openhome/drivers/infra.py` (`InfraDriver`)
+**Treiber:** `custom_components/openhome_local/drivers/infra.py` (`InfraDriver`)
 **Familien-ID:** `infra` · **Ansteuerung:** rein lokal (LAN 192.168.1.0/24), keine Cloud.
 
 Ein Treiber für die ganze Familie; der konkrete **Subtype** wird pro Gerät ermittelt —
@@ -51,8 +51,8 @@ Ports 53, 80, 443, **49000, 49443** (UPnP).
 UVR1611-CAN-Bootloader (Technische Alternative), Port 80. Das Gerät bleibt bei der
 bestehenden **`ta_blnet`**-Integration. Der Infra-Treiber erkennt es (Keywords
 „bl-net“/„uvr1611“/„technische alternative“) und lehnt es explizit ab:
-`probe() = False` plus Hinweis in `attrs["openhome_note"]`. **Bitte das
-BL-NET-Gerät nicht als OpenHome-Gerät anlegen.**
+`probe() = False` plus Hinweis in `attrs["openhome_local_note"]`. **Bitte das
+BL-NET-Gerät nicht als Gerät dieser Integration anlegen.**
 
 ## Zugangsdaten & Attrs (niemals ins Repo!)
 
@@ -71,7 +71,7 @@ nirgends hartkodiert, nirgends persistiert.
 | `fritz_user`, `fritz_pass` | fritzbox | optional BasicAuth für die boxware, falls unauthentifizierter Zugriff blockiert ist |
 
 Vom Treiber geschriebene Laufzeit-Attrs (keine Konfiguration): `dsm_version`, `dsm_base` (Cache),
-`unifi_open_ports`, `apc_url`, `apc_http`, `tplink_device_id` (Cache), `openhome_note`.
+`unifi_open_ports`, `apc_url`, `apc_http`, `tplink_device_id` (Cache), `openhome_local_note`.
 
 ## Protokolle (Kurzfassung)
 

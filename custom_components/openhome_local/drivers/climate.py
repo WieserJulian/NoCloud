@@ -283,7 +283,7 @@ async def _dyson_collect(host: str, port: int, username: str, password: str,
             ) from err
         received: dict[str, str] = {}
         connect_rc: list[int] = []
-        client = _new_mqtt_client(mqtt, "openhome-dyson")
+        client = _new_mqtt_client(mqtt, "openhome_local-dyson")
 
         def _on_connect(_client, _userdata, _flags, rc, *_args):
             connect_rc.append(rc)

@@ -5,15 +5,15 @@ import textwrap
 
 import pytest
 
-from custom_components.openhome.api import OpenHomeHub
-from custom_components.openhome.const import (
+from custom_components.openhome_local.api import OpenHomeHub
+from custom_components.openhome_local.const import (
     CONF_ENABLED_FAMILIES,
     CONF_IGNORED_IPS,
     CONF_SCAN_INTERVAL,
     CONF_SUBNET,
 )
-from custom_components.openhome.drivers.base import BaseDriver
-from custom_components.openhome.models import EntityType, OpenHomeEntity
+from custom_components.openhome_local.drivers.base import BaseDriver
+from custom_components.openhome_local.models import EntityType, OpenHomeEntity
 
 SAMPLE_YAML = textwrap.dedent(
     """
@@ -225,7 +225,7 @@ def test_inventory_ips_cover_inventory_not_adopted(tmp_path):
 
 
 def test_config_dir_inventory_takes_precedence(tmp_path):
-    cfg_dir = tmp_path / "ha-config" / "openhome"
+    cfg_dir = tmp_path / "ha-config" / "openhome_local"
     cfg_dir.mkdir(parents=True)
     # a unique IP proves the config-dir file wins over any bundled inventory
     custom = textwrap.dedent(
@@ -247,7 +247,7 @@ def test_config_dir_inventory_takes_precedence(tmp_path):
 
 def test_config_dir_without_inventory_falls_back(tmp_path):
     # empty config dir -> bundled/dev layout inventory is used instead
-    cfg_dir = tmp_path / "ha-config" / "openhome"
+    cfg_dir = tmp_path / "ha-config" / "openhome_local"
     cfg_dir.mkdir(parents=True)
 
     hub = OpenHomeHub(config_dir=str(cfg_dir), discovery_enabled=False, drivers={})

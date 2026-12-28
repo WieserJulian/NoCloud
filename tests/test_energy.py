@@ -12,8 +12,8 @@ import sys
 
 import pytest
 
-from custom_components.openhome.drivers import energy
-from custom_components.openhome.drivers.energy import (
+from custom_components.openhome_local.drivers import energy
+from custom_components.openhome_local.drivers.energy import (
     DRIVER,
     EnergyDependencyError,
     EnergyDriver,
@@ -24,7 +24,7 @@ from custom_components.openhome.drivers.energy import (
     _to_kwh,
     detect_subtype,
 )
-from custom_components.openhome.models import EntityType, OpenHomeDevice
+from custom_components.openhome_local.models import EntityType, OpenHomeDevice
 
 # --------------------------------------------------------------------------
 # fixtures
@@ -124,7 +124,7 @@ def _mbap_response(function: int, registers: list[int]) -> bytes:
 # driver metadata / registry
 # --------------------------------------------------------------------------
 def test_driver_registry_exposes_class():
-    from custom_components.openhome.drivers.base import BaseDriver
+    from custom_components.openhome_local.drivers.base import BaseDriver
 
     assert DRIVER is EnergyDriver
     assert issubclass(DRIVER, BaseDriver)
@@ -133,7 +133,7 @@ def test_driver_registry_exposes_class():
 
 
 def test_registry_lookup_by_family():
-    from custom_components.openhome.drivers import get_driver
+    from custom_components.openhome_local.drivers import get_driver
 
     assert isinstance(get_driver("energy"), EnergyDriver)
 

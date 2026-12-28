@@ -767,7 +767,7 @@ class InfraDriver(BaseDriver):
             _LOGGER.debug("infra: %s not recognized as an infra device", device.ip)
             return False
         if subtype == SUB_BLNET:
-            device.attrs["openhome_note"] = (
+            device.attrs["openhome_local_note"] = (
                 "BL-NET/Geraet wird von der bestehenden ta_blnet-Integration "
                 "verwaltet — kein OpenHome-Driver (siehe docs/families/infra.md)."
             )

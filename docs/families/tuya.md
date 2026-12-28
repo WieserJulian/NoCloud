@@ -2,7 +2,7 @@
 
 Stand: Audit vom 26.12.2026 (`netzwerk-audit.md`, §8; Rohdaten
 `/tmp/netaudit/devices_final.json`). Treiber:
-`custom_components/openhome/drivers/tuya.py`, Key-Extraktion:
+`custom_components/openhome_local/drivers/tuya.py`, Key-Extraktion:
 `scripts/tuya_key_extract.py`.
 
 ## Überblick
@@ -10,10 +10,10 @@ Stand: Audit vom 26.12.2026 (`netzwerk-audit.md`, §8; Rohdaten
 Von **17 Tuya-Geräten** im LAN 192.168.1.0/24 haben **13 Geräte TCP 6668
 offen** — der Port des Tuya-Lokalen-Netzwerk-Protokolls (neuere Firmware
 nutzt 6668 statt 6666; 6666/7000 sind bei allen geschlossen). Diese 13
-werden von OpenHome **vollständig lokal** angesteuert, sobald Device-ID
+werden von OpenHome (Local) **vollständig lokal** angesteuert, sobald Device-ID
 und Local-Key im Inventory hinterlegt sind.
 
-### Lokale Geräte (13) — werden von openhome gesteuert
+### Lokale Geräte (13) — werden von OpenHome (Local) gesteuert
 
 Zwei Audit-Auffälligkeiten bei diesen Geräten: Ein Gerät ist ein
 ESP-Gerät (Espressif) mit 6668 offen — vermutlich ein Tuya-Gerät mit
@@ -26,7 +26,7 @@ für die lokale Ansteuerung ohne Bedeutung.
 Fünf Geräte haben ältere Firmware ohne lokalen Port (6666/6668/7000
 geschlossen). Diese fünf der 17 Tuya-Geräte laufen ausschließlich über die
 Tuya-Cloud (HA-Integration „tuya", Konto `<Konto-E-Mail>`) und werden in
-OpenHome nur mit `local=False` in der Inventory gelistet. Ein
+OpenHome (Local) nur mit `local=False` in der Inventory gelistet. Ein
 Firmware-Update via Smart-Life-App könnte bei ihnen den Local-Port öffnen —
 danach wäre eine Nachrüstung als lokales Gerät möglich. Bis dahin: siehe
 `docs/EXCLUSIONS.md`.
@@ -141,7 +141,7 @@ eine leere Liste.
 ## Test
 
 ```bash
-cd openhome && python3 -m pytest tests/test_tuya.py -q
+cd OpenHome && python3 -m pytest tests/test_tuya.py -q
 ```
 
 Offline-Synthetik (keine Netzwerkzugriffe): Frame-Packing/-Unpacking,

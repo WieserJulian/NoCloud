@@ -35,8 +35,8 @@ from enum import IntFlag
 
 import pytest
 
-from custom_components.openhome.drivers.camera_rtsp import CameraRtspDriver
-from custom_components.openhome.models import (
+from custom_components.openhome_local.drivers.camera_rtsp import CameraRtspDriver
+from custom_components.openhome_local.models import (
     EntityType,
     OpenHomeDevice,
     OpenHomeEntity,
@@ -138,7 +138,7 @@ def _install_ha_stubs() -> types.ModuleType:
 ha_camera = _install_ha_stubs()
 
 # NOW (and only now) importable: camera.py pulls in the stubs above.
-import custom_components.openhome.camera as camera_platform  # noqa: E402
+import custom_components.openhome_local.camera as camera_platform  # noqa: E402
 
 CameraEntityFeature = ha_camera.CameraEntityFeature
 

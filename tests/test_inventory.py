@@ -23,8 +23,8 @@ if str(ROOT) not in sys.path:
 
 yaml = pytest.importorskip("yaml")  # skip (not fail) when PyYAML is missing
 
-from custom_components.openhome import const  # noqa: E402
-from custom_components.openhome.models import OpenHomeDevice  # noqa: E402
+from custom_components.openhome_local import const  # noqa: E402
+from custom_components.openhome_local.models import OpenHomeDevice  # noqa: E402
 
 INVENTORY_PATH = ROOT / "devices" / "inventory.example.yaml"
 SUBNET = ipaddress.ip_network(const.DEFAULT_SUBNET)

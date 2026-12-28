@@ -1,7 +1,7 @@
 # Gerätefamilie: Klima (Wärmepumpe, Lüfter, Klimageräte)
 
-Diese Beschreibung gehört zur `climate`-Familie des **openhome**-Hub-Projekts.
-Der Treiber (`custom_components/openhome/drivers/climate.py`) behandelt die
+Diese Beschreibung gehört zur `climate`-Familie des **OpenHome (Local)**-Hub-Projekts.
+Der Treiber (`custom_components/openhome_local/drivers/climate.py`) behandelt die
 gesamte Familie mit **einer** Driver-Klasse und erkennt den konkreten
 Geräte-Typ automatisch pro Gerät.
 
@@ -128,7 +128,7 @@ Fehler bzw. bleibt das Gerät `unavailable` — die Integration lädt trotzdem.
   läuft über denselben lazy-aiohttp-Seam wie Miele.
 - **Konfiguration:** `climax_username` / `climax_password` Attribute.
   **Keine echten Zugangsdaten im Code oder in dieser Doku** — die Credentials
-  werden ausschließlich über die openhome-Konfiguration eingegeben.
+  werden ausschließlich über die Konfiguration von OpenHome (Local) eingegeben.
 - **Verhalten ohne Credentials:** `unavailable` Climate-Entity mit
   Hinweistext („Credentials via configuration").
 - **Ablauf:** Der Treiber probiert (nach dem Probe gespeichert als
@@ -151,7 +151,7 @@ Home-Assistant-Integrationen und sind bewusst **nicht** Teil dieses Treibers:
 | Samsung Klimagerät | `samsung_ac_local` (benutzerdefinierte Integration) |
 | WiNET Ofen | `winet` (Offline-Modus, keine Cloud) |
 
-Diese Geräte werden vom openhome-climate-Treiber **nicht** angenommen:
+Diese Geräte werden vom climate-Treiber von OpenHome (Local) **nicht** angenommen:
 ohne Sub-Typ-Erkennung meldet `probe()` einfach `False` und es werden keine
 Entities erzeugt. Die genannten Integrationen laufen unabhängig weiter.
 
@@ -175,7 +175,7 @@ Entities erzeugt. Die genannten Integrationen laufen unabhängig weiter.
 ## Sicherheitshinweise
 
 - **Keine Zugangsdaten im Repository.** Alle Credentials werden über die
-  openhome-Konfiguration (Attribute/Secrets) eingegeben; in Code und Doku
+  Konfiguration von OpenHome (Local) (Attribute/Secrets) eingegeben; in Code und Doku
   stehen ausschließlich Platzhalter.
 - Dyson- und Climax-Zugriffe erfordern nutzerseitig hinterlegte Credentials;
   ohne diese erzeugen die Entities `unavailable` statt Fehler.

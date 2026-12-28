@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.openhome.drivers import meross as meross_mod
-from custom_components.openhome.drivers.meross import DRIVER, MerossDriver
-from custom_components.openhome.models import EntityType, OpenHomeDevice
+from custom_components.openhome_local.drivers import meross as meross_mod
+from custom_components.openhome_local.drivers.meross import DRIVER, MerossDriver
+from custom_components.openhome_local.models import EntityType, OpenHomeDevice
 
 DRIVER_SRC = Path(meross_mod.__file__).read_text(encoding="utf-8")
 
@@ -73,7 +73,7 @@ def test_no_forbidden_top_level_imports():
 
 
 def test_driver_metadata():
-    from custom_components.openhome.drivers.base import BaseDriver
+    from custom_components.openhome_local.drivers.base import BaseDriver
 
     # The registry expects a *class* at ``DRIVER`` and instantiates it itself.
     assert DRIVER is MerossDriver
@@ -84,7 +84,7 @@ def test_driver_metadata():
 
 
 def test_driver_registered_in_registry():
-    from custom_components.openhome.drivers import get_driver
+    from custom_components.openhome_local.drivers import get_driver
 
     inst = get_driver("meross")
     assert isinstance(inst, MerossDriver)

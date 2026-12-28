@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from custom_components.openhome.adoption import (
+from custom_components.openhome_local.adoption import (
     adopt_guard,
     adopt_ip,
     apply_adoptions,
@@ -16,12 +16,12 @@ from custom_components.openhome.adoption import (
     reject_ip,
     unknown_candidates_delta,
 )
-from custom_components.openhome.const import (
+from custom_components.openhome_local.const import (
     AUTO_ADOPT_FAMILIES,
     CLOUD_ONLY_FAMILIES,
     FAMILIES,
 )
-from custom_components.openhome.registry import DeviceRegistry
+from custom_components.openhome_local.registry import DeviceRegistry
 
 KNOWN = {"shelly", "tuya", "camera", "meross", "energy", "climate", "infra"}
 

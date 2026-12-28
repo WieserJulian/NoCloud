@@ -1,8 +1,8 @@
 # Familie „shelly" — Shelly-Geräte (lokale HTTP-API)
 
-Driver: `custom_components/openhome/drivers/shelly.py` (`DRIVER = ShellyDriver`)
+Driver: `custom_components/openhome_local/drivers/shelly.py` (`DRIVER = ShellyDriver`)
 
-OpenHome steuert alle Shelly-Geräte **vollständig lokal** über die HTTP-API
+OpenHome (Local) steuert alle Shelly-Geräte **vollständig lokal** über die HTTP-API
 auf Port 80 — keine Shelly-Cloud, kein Internetzugriff nötig. Die
 Shelly-Cloud ist auf allen Geräten nur *optional* (laut Netzwerk-Audit).
 
@@ -101,7 +101,7 @@ bei erneutem Schalten oder beim Schließen des Drivers sauber abbricht.
 
 ## Einrichtung
 
-1. Familie `shelly` in der OpenHome-Konfiguration aktivieren
+1. Familie `shelly` in der Konfiguration von OpenHome (Local) aktivieren
    (`enabled_families` enthält `"shelly"`).
 2. Geräte werden über das Netzwerk-Audit-Inventar (Subnetz 192.168.1.0/24)
    gefunden; `probe()` bestätigt Reichbarkeit und reichert das Gerät an
@@ -130,6 +130,6 @@ Offline, ohne echten Netzwerkzugriff (der gesamte HTTP-Vorlauf ist in
 `ShellyDriver._request_json` gebündelt und wird in den Tests gemockt):
 
 ```bash
-cd openhome
+cd OpenHome
 python3 -m pytest tests/test_shelly.py -q
 ```
