@@ -9,9 +9,12 @@ from __future__ import annotations
 import logging
 from typing import Callable, Iterable
 
+from .adoption import apply_adoptions
 from .const import (
+    CONF_ADOPTED_DEVICES,
     CONF_ENABLED_FAMILIES,
     CONF_IGNORED_IPS,
+    CONF_REJECTED_IPS,
     CONF_SCAN_INTERVAL,
     CONF_SUBNET,
     DEFAULT_IGNORED_IPS,
@@ -37,6 +40,8 @@ class OpenHomeHub:
         scan_interval: int = DEFAULT_SCAN_INTERVAL,
         enabled_families: Iterable[str] | None = None,
         ignored_ips: Iterable[str] | None = None,
+        adopted_devices: list[dict] | None = None,
+        rejected_ips: list[str] | None = None,
         inventory_path=None,
         drivers: dict | None = None,
         discovery_enabled: bool = True,
@@ -56,6 +61,10 @@ class OpenHomeHub:
         self.registry = DeviceRegistry(devices, ignored_ips=ignored)
         families = list(enabled_families) if enabled_families is not None else []
 
+        # user-adopted devices (persisted in the config entry) join the registry
+        self.adopted_devices = apply_adoptions(self.registry, adopted_devices)
+        self.rejected_ips = list(rejected_ips or [])
+
         self.engine = HubEngine(
             self.registry,
             families=families,
@@ -63,6 +72,7 @@ class OpenHomeHub:
             subnet=subnet,
             discovery_enabled=discovery_enabled,
             excluded_ips=ignored,
+            rejected_ips=self.rejected_ips,
             drivers=drivers,
             on_update=self._fanout,
         )
@@ -77,6 +87,8 @@ class OpenHomeHub:
             "scan_interval": int(config.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)),
             "enabled_families": config.get(CONF_ENABLED_FAMILIES) or [],
             "ignored_ips": config.get(CONF_IGNORED_IPS) or list(DEFAULT_IGNORED_IPS),
+            "adopted_devices": config.get(CONF_ADOPTED_DEVICES) or [],
+            "rejected_ips": config.get(CONF_REJECTED_IPS) or [],
         }
         params.update(overrides)
         return cls(**params)
@@ -101,6 +113,15 @@ class OpenHomeHub:
 
     def device(self, ip: str) -> OpenHomeDevice | None:
         return self.registry.get(ip)
+
+    @property
+    def pending_adoptions(self) -> dict:
+        """Unknown hosts fingerprinted and awaiting adopt/reject (ip -> dict)."""
+        return self.engine.pending_adoptions
+
+    def clear_pending(self, ip: str) -> dict | None:
+        """Drop *ip* from the pending-adoption list (used by services)."""
+        return self.engine.clear_pending(ip)
 
     def entities(self, entity_type: EntityType | None = None) -> list[OpenHomeEntity]:
         """All known entities, optionally filtered by HA entity domain."""

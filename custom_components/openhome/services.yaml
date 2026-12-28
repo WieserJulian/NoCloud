@@ -4,3 +4,65 @@ scan_now:
     Löst sofort einen Discovery- und Poll-Zyklus aus (statt bis zum nächsten
     Intervall zu warten).
   fields: {}
+
+adopt_device:
+  name: Gerät übernehmen
+  description: >-
+    Nimmt einen beim Netzwerk-Scan gefundenen, unbekannten LAN-Host als
+    verwaltetes Gerät auf.
+  fields:
+    ip:
+      name: IP-Adresse
+      description: IP-Adresse des gefundenen Hosts.
+      required: true
+      example: 192.168.1.42
+      selector:
+        text:
+    family:
+      name: Gerätefamilie
+      description: Gerätefamilie, zu der der Host gehört.
+      required: true
+      selector:
+        select:
+          options:
+            - value: shelly
+              label: Shelly
+            - value: meross
+              label: Meross
+            - value: tuya
+              label: Tuya
+            - value: camera
+              label: IP-Kameras (Dahua/Tapo)
+            - value: energy
+              label: Energie (Fronius/KEBA)
+            - value: climate
+              label: Heizung/Klima (Luxtronik/Dyson/Miele/Climax)
+            - value: infra
+              label: Infrastruktur (Synology/UniFi/UPS/TP-Link)
+    name:
+      name: Name
+      description: Anzeigename für das Gerät.
+      example: Kellersteckdose
+      selector:
+        text:
+    attrs:
+      name: Attribute
+      description: >-
+        Optionale Geräteattribute, z. B. Zugangsdaten für den Gerätezugriff.
+        Zugangsdaten gehören hierher und werden nie geloggt.
+      selector:
+        object:
+
+reject_device:
+  name: Gerät ablehnen
+  description: >-
+    Markiert einen unbekannten Host als unerwünscht, damit er nie wieder
+    vorgeschlagen wird.
+  fields:
+    ip:
+      name: IP-Adresse
+      description: IP-Adresse des Hosts, der nicht übernommen werden soll.
+      required: true
+      example: 192.168.1.42
+      selector:
+        text:

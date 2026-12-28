@@ -2,8 +2,10 @@
 
 The engine runs one cycle every ``scan_interval`` seconds:
 
-1. **Discovery** (optional): TCP-probe the configured subnet and update the
-   ``online``/``discovered`` flags of every registered device.
+1. **Discovery** (optional): TCP-probe the configured subnet, update the
+   ``online``/``discovered`` flags of every registered device, and
+   fingerprint *unknown* hosts with open ports (read-only banner grab) so
+   the user can adopt or reject them (``pending_adoptions``).
 2. **Polling**: for every enabled family, call ``driver.async_update(device)``
    and merge the returned entities into the store. Entities are mutated
    *in place* so Home Assistant entity wrappers keep valid references.
@@ -21,8 +23,11 @@ import logging
 import time
 from typing import Callable
 
+from .adoption import merge_rejected
 from .discovery import ports_for_families, scan_subnet
 from .drivers import get_driver
+from .fingerprint import DEFAULT_TIMEOUT as FINGERPRINT_TIMEOUT
+from .fingerprint import FingerprintResult, fingerprint_host
 from .models import OpenHomeDevice, OpenHomeEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -31,6 +36,12 @@ Listener = Callable[[], None]
 
 #: Hard lower bound for the scan interval (protects the LAN).
 MIN_SCAN_INTERVAL = 10
+
+#: Max hosts fingerprinted concurrently per discovery cycle.
+FINGERPRINT_CONCURRENCY = 16
+
+#: Max candidate IPs listed in the discovery INFO log (count stays exact).
+MAX_LOGGED_CANDIDATES = 20
 
 
 class HubEngine:
@@ -45,6 +56,7 @@ class HubEngine:
         subnet: str = "",
         discovery_enabled: bool = True,
         excluded_ips: list[str] | None = None,
+        rejected_ips: list[str] | None = None,
         scan_timeout: float = 1.0,
         drivers: dict | None = None,
         on_update: Listener | None = None,
@@ -54,7 +66,6 @@ class HubEngine:
         self.scan_interval = max(MIN_SCAN_INTERVAL, int(scan_interval))
         self.subnet = subnet
         self.discovery_enabled = discovery_enabled
-        self.excluded_ips = list(excluded_ips or [])
         self.scan_timeout = scan_timeout
         self._injected_drivers = drivers or {}
         self._resolved_drivers: dict[str, object] = {}
@@ -65,6 +76,15 @@ class HubEngine:
         self._listeners: list[Listener] = []
         self._task: asyncio.Task | None = None
         self._stop = asyncio.Event()
+
+        #: user-rejected IPs (persisted): never scanned, never fingerprinted
+        self.rejected_ips: list[str] = merge_rejected([], rejected_ips)
+        #: effective probe/exclusion list = ignored + rejected
+        self.excluded_ips: list[str] = merge_rejected(excluded_ips, self.rejected_ips)
+        #: ip -> JSON-serializable fingerprint of an unknown host awaiting
+        #: adoption/rejection (persists in memory; each ip is fingerprinted
+        #: at most once per session)
+        self.pending_adoptions: dict[str, dict] = {}
 
         self.last_changed: bool = False
         self.last_scan: float = 0.0
@@ -132,7 +152,7 @@ class HubEngine:
         return changed
 
     async def _run_discovery(self) -> bool:
-        """TCP-probe the subnet and update online/discovered flags."""
+        """TCP-probe the subnet, update flags, fingerprint unknown hosts."""
         ports = ports_for_families(self.families)
         try:
             found = await scan_subnet(
@@ -157,7 +177,78 @@ class HubEngine:
                 discovered=True,
                 attrs={"open_ports": open_ports},
             )
+
+        # hosts with open ports that are NOT in the registry -> adoption
+        # candidates (skipped: already pending, ignored or rejected)
+        unknown = {
+            ip: open_ports
+            for ip, open_ports in found.items()
+            if self.registry.get(ip) is None and ip not in self.excluded_ips
+        }
+        changed |= await self._fingerprint_unknown(unknown)
         return changed
+
+    async def _fingerprint_unknown(self, unknown: dict[str, list[int]]) -> bool:
+        """Banner-fingerprint unknown hosts concurrently; store candidates.
+
+        Each IP is fingerprinted at most once per session (the pending set
+        persists in memory). Never raises. Returns ``True`` when new
+        candidates were added.
+        """
+        targets = [ip for ip in unknown if ip not in self.pending_adoptions]
+        if not targets:
+            return False
+
+        sem = asyncio.Semaphore(FINGERPRINT_CONCURRENCY)
+
+        async def work(ip: str) -> tuple[str, FingerprintResult]:
+            async with sem:
+                try:
+                    result = await fingerprint_host(
+                        ip, unknown[ip], timeout=FINGERPRINT_TIMEOUT
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as err:  # noqa: BLE001 - must not break discovery
+                    _LOGGER.warning("Fingerprinting %s failed: %s", ip, err)
+                    result = FingerprintResult()
+                return ip, result
+
+        results = await asyncio.gather(*(work(ip) for ip in targets))
+        for ip, result in results:
+            self.pending_adoptions[ip] = result.to_dict(ip, unknown[ip])
+
+        # keep the log line bounded on large subnets (count stays exact)
+        shown = sorted(targets)[:MAX_LOGGED_CANDIDATES]
+        candidates = ", ".join(
+            f"{ip} ({self.pending_adoptions[ip]['family_hint'] or 'no hint'})"
+            for ip in shown
+        )
+        if len(targets) > len(shown):
+            candidates += f", ... (+{len(targets) - len(shown)} more)"
+        _LOGGER.info(
+            "Discovery: %d unknown host(s) with open ports, candidates: %s",
+            len(targets),
+            candidates,
+        )
+        return True
+
+    # -- adoption ------------------------------------------------------------
+
+    def clear_pending(self, ip: str) -> dict | None:
+        """Remove *ip* from the pending-adoption list (adoption service)."""
+        return self.pending_adoptions.pop(ip, None)
+
+    def reject_ip(self, ip: str) -> None:
+        """Runtime rejection: never fingerprint or propose *ip* again."""
+        ip = str(ip).strip()
+        if not ip:
+            return
+        if ip not in self.rejected_ips:
+            self.rejected_ips.append(ip)
+        if ip not in self.excluded_ips:
+            self.excluded_ips.append(ip)
+        self.pending_adoptions.pop(ip, None)
 
     async def _poll_device(self, driver, device: OpenHomeDevice) -> bool:
         """Poll one device via its family driver and merge the result."""

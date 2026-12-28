@@ -33,6 +33,38 @@
     "scan_now": {
       "name": "Jetzt scannen",
       "description": "Löst sofort einen Discovery- und Poll-Zyklus aus (statt bis zum nächsten Intervall zu warten)."
+    },
+    "adopt_device": {
+      "name": "Gerät übernehmen",
+      "description": "Nimmt einen beim Netzwerk-Scan gefundenen, unbekannten LAN-Host als verwaltetes Gerät auf.",
+      "fields": {
+        "ip": {
+          "name": "IP-Adresse",
+          "description": "IP-Adresse des gefundenen Hosts."
+        },
+        "family": {
+          "name": "Gerätefamilie",
+          "description": "Gerätefamilie, zu der der Host gehört."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Anzeigename für das Gerät."
+        },
+        "attrs": {
+          "name": "Attribute",
+          "description": "Optionale Geräteattribute, z. B. Zugangsdaten für den Gerätezugriff. Zugangsdaten gehören hierher und werden nie geloggt."
+        }
+      }
+    },
+    "reject_device": {
+      "name": "Gerät ablehnen",
+      "description": "Markiert einen unbekannten Host als unerwünscht, damit er nie wieder vorgeschlagen wird.",
+      "fields": {
+        "ip": {
+          "name": "IP-Adresse",
+          "description": "IP-Adresse des Hosts, der nicht übernommen werden soll."
+        }
+      }
     }
   }
 }

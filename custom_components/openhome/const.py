@@ -19,6 +19,8 @@ CONF_SUBNET: Final = "subnet"                      # e.g. "192.168.1.0/24"
 CONF_ENABLED_FAMILIES: Final = "enabled_families"  # list[str] of family ids
 CONF_SCAN_INTERVAL: Final = "scan_interval"        # seconds
 CONF_IGNORED_IPS: Final = "ignored_ips"            # list[str]
+CONF_ADOPTED_DEVICES: Final = "adopted_devices"    # list[dict] user-adopted hosts
+CONF_REJECTED_IPS: Final = "rejected_ips"          # list[str] never fingerprinted
 
 DEFAULT_SUBNET: Final = "192.168.1.0/24"
 DEFAULT_SCAN_INTERVAL: Final = 60
@@ -89,3 +91,4 @@ CLOUD_ONLY_FAMILIES: Final[dict[str, str]] = {
 
 # Event bus
 EVENT_OPENHOME_UPDATED: Final = f"{DOMAIN}_updated"
+EVENT_OPENHOME_UNKNOWN: Final = f"{DOMAIN}_unknown_devices"
