@@ -8,7 +8,8 @@
           "subnet": "Subnet (z. B. 192.168.1.0/24)",
           "scan_interval": "Scan-Intervall in Sekunden",
           "enabled_families": "Aktive Gerätefamilien",
-          "ignored_ips": "Ignorierte IPs (Komma-getrennt)"
+          "ignored_ips": "Ignorierte IPs (Komma-getrennt)",
+          "auto_adopt": "Geräte automatisch übernehmen (bei hoher Sicherheit)"
         }
       }
     },
@@ -24,7 +25,8 @@
           "subnet": "Subnet (z. B. 192.168.1.0/24)",
           "scan_interval": "Scan-Intervall in Sekunden",
           "enabled_families": "Aktive Gerätefamilien",
-          "ignored_ips": "Ignorierte IPs (Komma-getrennt)"
+          "ignored_ips": "Ignorierte IPs (Komma-getrennt)",
+          "auto_adopt": "Geräte automatisch übernehmen (bei hoher Sicherheit)"
         }
       }
     }
@@ -64,6 +66,13 @@
           "name": "IP-Adresse",
           "description": "IP-Adresse des Hosts, der nicht übernommen werden soll."
         }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_adoptions": {
+        "name": "Ausstehende Geräte"
       }
     }
   }

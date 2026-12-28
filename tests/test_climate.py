@@ -34,7 +34,7 @@ from custom_components.openhome.models import EntityType, OpenHomeDevice
 # helpers: fake Modbus streams + synthetic frames
 # ---------------------------------------------------------------------------
 
-def make_device(ip: str = "192.168.1.150", name: str = "Test climate",
+def make_device(ip: str = "192.168.1.229", name: str = "Test climate",
                 model: str = "", **attrs) -> OpenHomeDevice:
     return OpenHomeDevice(
         ip=ip, name=name, model=model, family="climate", attrs=attrs
@@ -137,7 +137,7 @@ def core_raw() -> list[int]:
 # ---------------------------------------------------------------------------
 
 def test_detect_subtype_explicit_attr_wins():
-    dev = make_device(ip="192.168.1.150", name="Luxtronik WP",
+    dev = make_device(ip="192.168.1.229", name="Luxtronik WP",
                       climate_subtype="miele")
     dev.ports = [502]
     assert ClimateDriver.detect_subtype(dev) == "miele"
@@ -170,12 +170,27 @@ def test_detect_subtype_by_ports():
     assert ClimateDriver.detect_subtype(dev) is None
 
 
-def test_detect_subtype_ip_hints_last_resort():
+def test_detect_subtype_ip_hints_last_resort(monkeypatch):
+    from custom_components.openhome.drivers import climate as climate_mod
+
+    # _IP_HINTS ships EMPTY (real network layouts are user-specific and
+    # must not be published); exercise the last-resort mechanism with
+    # synthetic entries.
+    monkeypatch.setattr(
+        climate_mod,
+        "_IP_HINTS",
+        {
+            "192.168.1.229": "luxtronik",
+            "192.168.1.231": "dyson",
+            "192.168.1.232": "miele",
+            "192.168.1.233": "climax",
+        },
+    )
     for ip, expected in (
-        ("192.168.1.150", "luxtronik"),
-        ("192.168.1.48", "dyson"),
-        ("192.168.1.49", "miele"),
-        ("192.168.1.153", "climax"),
+        ("192.168.1.229", "luxtronik"),
+        ("192.168.1.231", "dyson"),
+        ("192.168.1.232", "miele"),
+        ("192.168.1.233", "climax"),
     ):
         dev = make_device(ip=ip, name="")
         assert ClimateDriver.detect_subtype(dev) == expected
@@ -206,7 +221,7 @@ async def test_probe_never_raises_on_broken_attrs():
 
 
 async def test_probe_luxtronik_fc3_ok(monkeypatch):
-    dev = make_device(name="Wärmepumpe")
+    dev = make_device(name="Luxtronik Wärmepumpe")
     install_modbus(monkeypatch, [fc3_response(1, 1, [42])])
     assert await ClimateDriver().probe(None, dev) is True
     assert dev.attrs["climate_subtype"] == "luxtronik"
@@ -215,7 +230,7 @@ async def test_probe_luxtronik_fc3_ok(monkeypatch):
 
 
 async def test_probe_luxtronik_falls_back_to_fc4(monkeypatch):
-    dev = make_device(name="Wärmepumpe")
+    dev = make_device(name="Luxtronik Wärmepumpe")
     fc4_frame = mbap(1, 1, struct.pack(">BB", 4, 2) + struct.pack(">H", 7))
     install_modbus(monkeypatch, [
         exception_response(1, 1, 3, 1),   # FC3 illegal data address
@@ -226,13 +241,13 @@ async def test_probe_luxtronik_falls_back_to_fc4(monkeypatch):
 
 
 async def test_probe_luxtronik_unreachable(monkeypatch):
-    dev = make_device(name="Wärmepumpe")
+    dev = make_device(name="Luxtronik Wärmepumpe")
     install_modbus(monkeypatch, [], connect_error=ConnectionRefusedError())
     assert await ClimateDriver().probe(None, dev) is False
 
 
 async def test_probe_luxtronik_both_functions_fail(monkeypatch):
-    dev = make_device(name="Wärmepumpe")
+    dev = make_device(name="Luxtronik Wärmepumpe")
     install_modbus(monkeypatch, [
         exception_response(1, 1, 3, 1),
         exception_response(1, 1, 4, 1),
@@ -241,14 +256,14 @@ async def test_probe_luxtronik_both_functions_fail(monkeypatch):
 
 
 async def test_probe_dyson_reachable_without_creds(monkeypatch):
-    dev = make_device(ip="192.168.1.48", name="Dyson")
+    dev = make_device(ip="192.168.1.231", name="Dyson")
     install_tcp(monkeypatch)
     assert await ClimateDriver().probe(None, dev) is True
     assert dev.attrs["dyson_auth"] is True
 
 
 async def test_probe_dyson_with_creds_flags_auth_false(monkeypatch):
-    dev = make_device(ip="192.168.1.48", name="Dyson",
+    dev = make_device(ip="192.168.1.231", name="Dyson",
                       dyson_username="user", dyson_password="pw")
     install_tcp(monkeypatch)
     assert await ClimateDriver().probe(None, dev) is True
@@ -256,13 +271,13 @@ async def test_probe_dyson_with_creds_flags_auth_false(monkeypatch):
 
 
 async def test_probe_dyson_unreachable(monkeypatch):
-    dev = make_device(ip="192.168.1.48", name="Dyson")
+    dev = make_device(ip="192.168.1.231", name="Dyson")
     install_tcp(monkeypatch, connect_error=TimeoutError())
     assert await ClimateDriver().probe(None, dev) is False
 
 
 async def test_probe_miele_https_first(monkeypatch):
-    dev = make_device(ip="192.168.1.49", name="Miele")
+    dev = make_device(ip="192.168.1.232", name="Miele")
     calls = []
 
     async def fake_get(url, timeout=climate_mod.HTTP_TIMEOUT,
@@ -274,13 +289,13 @@ async def test_probe_miele_https_first(monkeypatch):
 
     monkeypatch.setattr(climate_mod, "_http_get", fake_get)
     assert await ClimateDriver().probe(None, dev) is True
-    assert calls[0][0] == "https://192.168.1.49/api"
+    assert calls[0][0] == "https://192.168.1.232/api"
     assert calls[0][1] is False          # self-signed TLS -> no verify
-    assert dev.attrs["miele_base"] == "https://192.168.1.49/api"
+    assert dev.attrs["miele_base"] == "https://192.168.1.232/api"
 
 
 async def test_probe_miele_falls_back_to_http(monkeypatch):
-    dev = make_device(ip="192.168.1.49", name="Miele")
+    dev = make_device(ip="192.168.1.232", name="Miele")
 
     async def fake_get(url, timeout=climate_mod.HTTP_TIMEOUT,
                        auth=None, verify=True):
@@ -290,11 +305,11 @@ async def test_probe_miele_falls_back_to_http(monkeypatch):
 
     monkeypatch.setattr(climate_mod, "_http_get", fake_get)
     assert await ClimateDriver().probe(None, dev) is True
-    assert dev.attrs["miele_base"] == "http://192.168.1.49/api"
+    assert dev.attrs["miele_base"] == "http://192.168.1.232/api"
 
 
 async def test_probe_miele_unreachable(monkeypatch):
-    dev = make_device(ip="192.168.1.49", name="Miele")
+    dev = make_device(ip="192.168.1.232", name="Miele")
 
     async def fake_get(url, timeout=climate_mod.HTTP_TIMEOUT,
                        auth=None, verify=True):
@@ -305,7 +320,7 @@ async def test_probe_miele_unreachable(monkeypatch):
 
 
 async def test_probe_climax_http_first(monkeypatch):
-    dev = make_device(ip="192.168.1.153", name="Climax")
+    dev = make_device(ip="192.168.1.233", name="Climax")
 
     async def fake_get(url, timeout=climate_mod.HTTP_TIMEOUT,
                        auth=None, verify=True):
@@ -313,7 +328,7 @@ async def test_probe_climax_http_first(monkeypatch):
 
     monkeypatch.setattr(climate_mod, "_http_get", fake_get)
     assert await ClimateDriver().probe(None, dev) is True
-    assert dev.attrs["climax_base"] == "http://192.168.1.153"
+    assert dev.attrs["climax_base"] == "http://192.168.1.233"
 
 
 # ---------------------------------------------------------------------------
@@ -423,7 +438,7 @@ async def test_update_luxtronik_optional_register_failure_tolerated(
 # ---------------------------------------------------------------------------
 
 async def test_update_dyson_without_creds_is_unavailable(monkeypatch):
-    dev = make_device(ip="192.168.1.48", name="Dyson", climate_subtype="dyson")
+    dev = make_device(ip="192.168.1.231", name="Dyson", climate_subtype="dyson")
 
     async def boom(*args, **kwargs):  # must never be called
         raise AssertionError("_dyson_collect must not run without creds")
@@ -441,7 +456,7 @@ async def test_update_dyson_without_creds_is_unavailable(monkeypatch):
 
 
 async def test_update_dyson_parses_state_topics(monkeypatch):
-    dev = make_device(ip="192.168.1.48", name="Dyson", climate_subtype="dyson",
+    dev = make_device(ip="192.168.1.231", name="Dyson", climate_subtype="dyson",
                       dyson_serial="AB12-KW-DE",
                       dyson_username="user", dyson_password="pw")
     collected = {}
@@ -460,7 +475,7 @@ async def test_update_dyson_parses_state_topics(monkeypatch):
     by_key = {e.key: e for e in entities}
 
     host, port, user, pw, topics = collected["args"]
-    assert (host, port) == ("192.168.1.48", 1883)
+    assert (host, port) == ("192.168.1.231", 1883)
     assert (user, pw) == ("user", "pw")
     assert topics == ["AB12-KW-DE/state", "AB12-KW-DE/status"]
 
@@ -473,7 +488,7 @@ async def test_update_dyson_parses_state_topics(monkeypatch):
 
 
 async def test_update_dyson_collect_failure_returns_empty(monkeypatch):
-    dev = make_device(ip="192.168.1.48", name="Dyson", climate_subtype="dyson",
+    dev = make_device(ip="192.168.1.231", name="Dyson", climate_subtype="dyson",
                       dyson_username="user", dyson_password="pw")
 
     async def fail(*args, **kwargs):
@@ -484,7 +499,7 @@ async def test_update_dyson_collect_failure_returns_empty(monkeypatch):
 
 
 async def test_update_dyson_unrecognised_payload_status_sensor(monkeypatch):
-    dev = make_device(ip="192.168.1.48", name="Dyson", climate_subtype="dyson",
+    dev = make_device(ip="192.168.1.231", name="Dyson", climate_subtype="dyson",
                       dyson_username="user", dyson_password="pw")
 
     async def fake_collect(*args, **kwargs):
@@ -502,7 +517,7 @@ async def test_update_dyson_unrecognised_payload_status_sensor(monkeypatch):
 # ---------------------------------------------------------------------------
 
 async def test_update_miele_flattens_state_json(monkeypatch):
-    dev = make_device(ip="192.168.1.49", name="Miele", climate_subtype="miele")
+    dev = make_device(ip="192.168.1.232", name="Miele", climate_subtype="miele")
     seen = {}
 
     async def fake_get(url, timeout=climate_mod.HTTP_TIMEOUT,
@@ -515,7 +530,7 @@ async def test_update_miele_flattens_state_json(monkeypatch):
 
     monkeypatch.setattr(climate_mod, "_http_get", fake_get)
     entities = await ClimateDriver().async_update(dev)
-    assert seen["url"] == "https://192.168.1.49/api/state"
+    assert seen["url"] == "https://192.168.1.232/api/state"
     by_key = {e.key: e for e in entities}
     assert by_key["sensor:miele-programphase-active"].state == 1.0
     temp = by_key["sensor:miele-temperature-target"]
@@ -525,8 +540,8 @@ async def test_update_miele_flattens_state_json(monkeypatch):
 
 
 async def test_update_miele_custom_status_path(monkeypatch):
-    dev = make_device(ip="192.168.1.49", name="Miele", climate_subtype="miele",
-                      miele_base="http://192.168.1.49/api",
+    dev = make_device(ip="192.168.1.232", name="Miele", climate_subtype="miele",
+                      miele_base="http://192.168.1.232/api",
                       miele_status_path="status")
     seen = {}
 
@@ -537,11 +552,11 @@ async def test_update_miele_custom_status_path(monkeypatch):
 
     monkeypatch.setattr(climate_mod, "_http_get", fake_get)
     await ClimateDriver().async_update(dev)
-    assert seen["url"] == "http://192.168.1.49/api/status"
+    assert seen["url"] == "http://192.168.1.232/api/status"
 
 
 async def test_update_miele_http_error_returns_empty(monkeypatch):
-    dev = make_device(ip="192.168.1.49", name="Miele", climate_subtype="miele")
+    dev = make_device(ip="192.168.1.232", name="Miele", climate_subtype="miele")
 
     async def fake_get(url, timeout=climate_mod.HTTP_TIMEOUT,
                        auth=None, verify=True):
@@ -552,7 +567,7 @@ async def test_update_miele_http_error_returns_empty(monkeypatch):
 
 
 async def test_update_miele_non_json_returns_empty(monkeypatch):
-    dev = make_device(ip="192.168.1.49", name="Miele", climate_subtype="miele")
+    dev = make_device(ip="192.168.1.232", name="Miele", climate_subtype="miele")
 
     async def fake_get(url, timeout=climate_mod.HTTP_TIMEOUT,
                        auth=None, verify=True):
@@ -563,7 +578,7 @@ async def test_update_miele_non_json_returns_empty(monkeypatch):
 
 
 async def test_update_miele_sensor_limit_15(monkeypatch):
-    dev = make_device(ip="192.168.1.49", name="Miele", climate_subtype="miele")
+    dev = make_device(ip="192.168.1.232", name="Miele", climate_subtype="miele")
     payload = {f"key{i}": float(i) for i in range(20)}
 
     async def fake_get(url, timeout=climate_mod.HTTP_TIMEOUT,
@@ -580,7 +595,7 @@ async def test_update_miele_sensor_limit_15(monkeypatch):
 # ---------------------------------------------------------------------------
 
 async def test_update_climax_without_creds_is_unavailable():
-    dev = make_device(ip="192.168.1.153", name="Climax",
+    dev = make_device(ip="192.168.1.233", name="Climax",
                       climate_subtype="climax")
     entities = await ClimateDriver().async_update(dev)
     assert len(entities) == 1
@@ -593,7 +608,7 @@ async def test_update_climax_without_creds_is_unavailable():
 
 
 async def test_update_climax_parses_status_page(monkeypatch):
-    dev = make_device(ip="192.168.1.153", name="Climax",
+    dev = make_device(ip="192.168.1.233", name="Climax",
                       climate_subtype="climax",
                       climax_username="admin", climax_password="secret")
     seen = {}
@@ -609,14 +624,14 @@ async def test_update_climax_parses_status_page(monkeypatch):
     monkeypatch.setattr(climate_mod, "_http_get", fake_get)
     entities = await ClimateDriver().async_update(dev)
     by_key = {e.key: e for e in entities}
-    assert seen["url"] == "http://192.168.1.153/status.htm"
+    assert seen["url"] == "http://192.168.1.233/status.htm"
     assert seen["auth"] == ("admin", "secret")
     assert by_key["climate:main"].state == "kühlbetrieb"
     assert by_key["sensor:climax-temperature"].state == 18.5
 
 
 async def test_update_climax_falls_through_paths(monkeypatch):
-    dev = make_device(ip="192.168.1.153", name="Climax",
+    dev = make_device(ip="192.168.1.233", name="Climax",
                       climate_subtype="climax",
                       climax_username="admin", climax_password="secret")
     tried = []
@@ -631,9 +646,9 @@ async def test_update_climax_falls_through_paths(monkeypatch):
     monkeypatch.setattr(climate_mod, "_http_get", fake_get)
     entities = await ClimateDriver().async_update(dev)
     assert tried == [
-        "http://192.168.1.153/status.htm",
-        "http://192.168.1.153/status",
-        "http://192.168.1.153/",
+        "http://192.168.1.233/status.htm",
+        "http://192.168.1.233/status",
+        "http://192.168.1.233/",
     ]
     # nothing recognised -> online status sensor with preview
     assert entities[0].key == "sensor:climax-status"
@@ -642,7 +657,7 @@ async def test_update_climax_falls_through_paths(monkeypatch):
 
 
 async def test_update_climax_all_paths_fail(monkeypatch):
-    dev = make_device(ip="192.168.1.153", name="Climax",
+    dev = make_device(ip="192.168.1.233", name="Climax",
                       climate_subtype="climax",
                       climax_username="admin", climax_password="secret")
 

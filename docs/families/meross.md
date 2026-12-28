@@ -3,25 +3,11 @@
 **Treiber:** `custom_components/openhome/drivers/meross.py` (`MerossDriver`)
 **Familien-ID:** `meross` · **Ansteuerung:** rein lokal (MQTT Port 1883 auf dem Gerät selbst), nach einmaliger Key-Extraktion keine Cloud nötig.
 
-## Geräteliste (11 Geräte aus dem Netzwerk-Audit)
+## Bestand (11 Geräte aus dem Netzwerk-Audit)
 
 Alle Geräte wurden im Audit nur mit Port 80 gesehen (antwortet mit 404 — das ist der Meross-Cloud-Gateway und für die lokale Steuerung **irrelevant**). Der lokale MQTT-Broker auf Port 1883 war nicht im Audit-Scan, die Geräte antworten aber laut Herstellerprotokoll dort.
 
-| IP | MAC | Hinweise |
-|---|---|---|
-| 192.168.1.19 | `c4:e7:ae:19:7c:0b` | bekannter Gerätetyp s. u. |
-| 192.168.1.74 | `c4:e7:ae:19:83:c7` | bekannter Gerätetyp s. u. |
-| 192.168.1.88 | `c4:e7:ae:19:87:cb` | bekannter Gerätetyp s. u. |
-| 192.168.1.100 | `48:e1:e9:83:97:11` | bekannter Gerätetyp s. u. |
-| 192.168.1.101 | `48:e1:e9:83:7a:5d` | bekannter Gerätetyp s. u. |
-| 192.168.1.104 | `c4:e7:ae:19:91:7d` | bekannter Gerätetyp s. u. |
-| 192.168.1.105 | `c4:e7:ae:19:83:65` | bekannter Gerätetyp s. u. |
-| 192.168.1.106 | `c4:e7:ae:19:95:ab` | bekannter Gerätetyp s. u. |
-| 192.168.1.107 | `c4:e7:ae:19:83:cb` | bekannter Gerätetyp s. u. |
-| 192.168.1.108 | `c4:e7:ae:19:83:7f` | bekannter Gerätetyp s. u. |
-| 192.168.1.110 | `48:e1:e9:00:34:31` | bekannter Gerätetyp s. u. |
-
-Bekannte Gerätetypen aus dem Bestand (das Audit ordnet sie nicht den einzelnen IPs zu): **Büro-Ventilator, Bibliothek-Stehlampe, Heizraum-Lüfter, Küche-Radio** — daneben typische Smart Plugs (Steckdosen) und ggf. Garagen-/Torantriebe von Meross.
+Bekannte Gerätetypen aus dem Bestand (das Audit ordnet sie nicht den einzelnen Geräten zu): **Büro-Ventilator, Bibliothek-Stehlampe, Heizraum-Lüfter, Küche-Radio** — daneben typische Smart Plugs (Steckdosen) und ggf. Garagen-/Torantriebe von Meross.
 
 ## Einmalige Key-Extraktion (wichtig!)
 

@@ -66,8 +66,8 @@ def build_engine(devices, driver=None, **kwargs):
 
 
 async def test_scan_stores_entities_and_marks_online():
-    device = make_device("192.168.1.10")
-    driver = FakeDriver({"192.168.1.10": [make_entity("192.168.1.10", "switch:0", True)]})
+    device = make_device("192.168.1.204")
+    driver = FakeDriver({"192.168.1.204": [make_entity("192.168.1.204", "switch:0", True)]})
     engine = build_engine([device], driver)
 
     changed = await engine.async_scan_once()
@@ -81,12 +81,12 @@ async def test_scan_stores_entities_and_marks_online():
 
 
 async def test_second_cycle_with_no_entities_marks_unavailable():
-    device = make_device("192.168.1.10")
-    driver = FakeDriver({"192.168.1.10": [make_entity("192.168.1.10", "switch:0", True)]})
+    device = make_device("192.168.1.204")
+    driver = FakeDriver({"192.168.1.204": [make_entity("192.168.1.204", "switch:0", True)]})
     engine = build_engine([device], driver)
 
     await engine.async_scan_once()
-    driver.responses["192.168.1.10"] = []  # device stops reporting
+    driver.responses["192.168.1.204"] = []  # device stops reporting
     changed = await engine.async_scan_once()
 
     assert changed is True
@@ -96,14 +96,14 @@ async def test_second_cycle_with_no_entities_marks_unavailable():
 
 
 async def test_state_changes_mutate_in_place():
-    device = make_device("192.168.1.11")
-    driver = FakeDriver({"192.168.1.11": [make_entity("192.168.1.11", "power", 10.0)]})
+    device = make_device("192.168.1.205")
+    driver = FakeDriver({"192.168.1.205": [make_entity("192.168.1.205", "power", 10.0)]})
     engine = build_engine([device], driver)
 
     await engine.async_scan_once()
     stored = next(iter(engine.entities.values()))
 
-    driver.responses["192.168.1.11"] = [make_entity("192.168.1.11", "power", 42.0)]
+    driver.responses["192.168.1.205"] = [make_entity("192.168.1.205", "power", 42.0)]
     changed = await engine.async_scan_once()
 
     assert changed is True
@@ -114,38 +114,39 @@ async def test_state_changes_mutate_in_place():
 
 
 async def test_no_change_no_listener_call():
-    device = make_device("192.168.1.12")
-    entity = make_entity("192.168.1.12", "power", 7.0)
-    driver = FakeDriver({"192.168.1.12": [entity]})
+    device = make_device("192.168.1.177")
+    entity = make_entity("192.168.1.177", "power", 7.0)
+    driver = FakeDriver({"192.168.1.177": [entity]})
     notifications = []
     engine = build_engine([device], driver, on_update=lambda: notifications.append(1))
 
     await engine.async_scan_once()  # first scan: new entity -> changed
     assert notifications == [1]
-    driver.responses["192.168.1.12"] = [make_entity("192.168.1.12", "power", 7.0)]
+    driver.responses["192.168.1.177"] = [make_entity("192.168.1.177", "power", 7.0)]
     changed = await engine.async_scan_once()  # identical -> no change
     assert changed is False
     assert notifications == [1]
 
 
 async def test_error_isolation_between_devices():
-    devices = [make_device("192.168.1.20"), make_device("192.168.1.21")]
+    devices = [make_device("192.168.1.178"), make_device("192.168.1.177")]
     driver = FakeDriver(
-        {"192.168.1.21": [make_entity("192.168.1.21", "power", 1.0)]},
-        raise_on={"192.168.1.20"},
+        {"192.168.1.177": [make_entity("192.168.1.177", "power", 1.0)]},
+        raise_on={"192.168.1.178"},
     )
     engine = build_engine(devices, driver)
 
     changed = await engine.async_scan_once()
 
     assert changed is True
-    assert driver.calls == ["192.168.1.20", "192.168.1.21"]
+    # registry iterates devices in IP-sorted order -> .177 before .178
+    assert driver.calls == ["192.168.1.177", "192.168.1.178"]
     assert len(engine.entities) == 1  # only the healthy device produced entities
 
 
 async def test_cloud_only_devices_are_never_polled():
-    device = make_device("192.168.1.29", local=False)
-    driver = FakeDriver({"192.168.1.29": [make_entity("192.168.1.29", "x", 1)]})
+    device = make_device("192.168.1.179", local=False)
+    driver = FakeDriver({"192.168.1.179": [make_entity("192.168.1.179", "x", 1)]})
     engine = build_engine([device], driver)
 
     await engine.async_scan_once()
@@ -163,10 +164,10 @@ async def test_discovery_updates_online_flags(monkeypatch):
     from custom_components.openhome import coordinator
 
     async def fake_scan(subnet, ports=(), timeout=1.0, concurrency=64, exclude=()):
-        return {"192.168.1.30": [80]}
+        return {"192.168.1.180": [80]}
 
     monkeypatch.setattr(coordinator, "scan_subnet", fake_scan)
-    devices = [make_device("192.168.1.30"), make_device("192.168.1.31")]
+    devices = [make_device("192.168.1.180"), make_device("192.168.1.181")]
     registry = DeviceRegistry(devices)
     engine = HubEngine(
         registry,
@@ -178,14 +179,14 @@ async def test_discovery_updates_online_flags(monkeypatch):
 
     await engine.async_scan_once()
 
-    assert registry.get("192.168.1.30").online is True
-    assert registry.get("192.168.1.30").discovered is True
-    assert registry.get("192.168.1.31").online is False
+    assert registry.get("192.168.1.180").online is True
+    assert registry.get("192.168.1.180").discovered is True
+    assert registry.get("192.168.1.181").online is False
 
 
 async def test_start_and_stop_loop():
-    device = make_device("192.168.1.40")
-    driver = FakeDriver({"192.168.1.40": [make_entity("192.168.1.40", "power", 5.0)]})
+    device = make_device("192.168.1.182")
+    driver = FakeDriver({"192.168.1.182": [make_entity("192.168.1.182", "power", 5.0)]})
     engine = build_engine([device], driver, scan_interval=MIN_SCAN_INTERVAL)
 
     await engine.async_start()

@@ -61,7 +61,8 @@ class PendingAdoptionsSensor(SensorEntity):
     """
 
     _attr_should_poll = False
-    _attr_name = "Pending adoptions"
+    # translated name: entity.sensor.pending_adoptions.name ("Ausstehende Geräte")
+    _attr_translation_key = "pending_adoptions"
     _attr_icon = "mdi:magnify-scan"
 
     def __init__(self, hub, entry_id: str) -> None:

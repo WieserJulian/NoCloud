@@ -1,22 +1,27 @@
 # Entdeckung & Übernahme (Discovery & Adoption)
 
-openhome findet nicht nur die Geräte aus dem festen Inventar
-(`devices/inventory.yaml`, 108 Geräte aus dem Netzwerk-Audit), sondern
-erkennt auch **neue, unbekannte Hosts** im LAN und bietet an, sie zu
-übernehmen. Dieses Dokument beschreibt, wie das läuft und wie du als User
-entscheidest.
+openhome findet seine Geräte **on the fly**: ein Setup-Sweep scannt bei
+jedem Setup/Neustart das LAN, identifiziert unbekannte Hosts per
+Fingerprinting und übernimmt sie — je nach Konfidenz automatisch oder als
+Vorschlag. Ein festes Inventar ist **optional** (siehe README). Dieses
+Dokument beschreibt, wie das läuft und wie du als User entscheidest.
 
 ---
 
 ## Ablauf pro Scan-Zyklus
 
+Der **erste** Zyklus startet sofort bei jedem Setup/Neustart
+(„Setup-Sweep", non-blocking — das Setup wartet nicht auf den Scan):
+
 1. **Port-Scan** des konfigurierten Subnets (Default `192.168.1.0/24`,
    max. `/20`) auf die Ports der aktivierten Familien — rein **read-only**,
    keine Steuerkommandos, mit Timeout und begrenzter Parallelität.
-2. **Bekannte Geräte** (aus dem Inventar): `online`/`discovered`-Status und
-   offene Ports werden aktualisiert.
+2. **Bekannte Geräte** (übernommen oder aus dem Inventar): `online`/
+   `discovered`-Status und offene Ports werden aktualisiert.
 3. **Unbekannte Hosts** mit offenen Ports: **Fingerprinting** (Banner-Grab,
-   siehe unten) → landen als **Kandidaten** in der „Pending“-Liste.
+   siehe unten) → bei **hoher** Konfidenz in einer lokal-fähigen Familie:
+   **automatische Übernahme** (wenn `auto_adopt` aktiv, s. u.); sonst
+   Kandidat in der Pending-Liste.
 4. **Polling** der aktivierten Familien über die Familiendreiber.
 
 Ein Fund wird **pro Sitzung nur einmal** gefingerprintet — unbekannte Hosts
@@ -34,7 +39,8 @@ werden nicht dauernd neu sondiert.
 | `climate` | 502, 1883, 80, 443 |
 | `infra` | 23, 80, 443, 5000, 5001 |
 
-IPs auf der Ignore-Liste (Config-Option `ignored_ips`) werden übersprungen.
+IPs auf der Ignore-Liste (Config-Option `ignored_ips`, Default: leer)
+werden übersprungen.
 
 ## Fingerprinting
 
@@ -64,14 +70,34 @@ Das Fingerprinting wirft **nie** Fehler (schlug es fehl, gibt es nur einen
 niedrig konfidenten Kandidaten mit Port-Liste) und sendet **nichts** außer
 dem einen GET.
 
+## Automatische Übernahme (Auto-Adopt)
+
+Treffer mit **hoher** Konfidenz in einer lokal-fähigen Familie werden
+automatisch übernommen — ohne manuelle Entscheidung:
+
+- **Voraussetzungen:** hohe Konfidenz (Banner-Signatur, siehe Tabelle),
+  lokal-fähige Familie, und die IP steht weder auf der Ignore-/
+  Ablehnungs-Liste noch wird sie aus dem Inventar verwaltet.
+- **Persistenz:** wie bei manueller Übernahme in der Config-Entry
+  (`adopted_devices`); geloggt wird nur IP + Familie
+  („… as … (auto-adopted, high confidence)“).
+- **Abschalten:** Option `auto_adopt = false` im Config-Flow — dann
+  bleiben alle unbekannten Hosts (auch hoch konfidente) Kandidaten.
+- **Grenze:** übernommene Geräte (manuell **oder** auto) lassen sich
+  aktuell **nicht wieder entfernen** — weder per Service noch per UI.
+  Workaround: die Integration entfernen und neu einrichten (dabei gehen
+  alle Einträge verloren; der Setup-Sweep findet die Geräte danach
+  automatisch wieder).
+
 ## Kandidaten sichtbar machen
 
-- **Sensor** `sensor.openhome_pending_adoptions`: Zustand = Anzahl
-  Kandidaten; Attribute = Liste mit `ip`, `family_hint`, `ports`,
-  `evidence`.
+- **Sensor** „Ausstehende Geräte“ (`sensor.ausstehende_geraete`):
+  Zustand = Anzahl Kandidaten; Attribute = Liste mit `ip`, `family_hint`,
+  `ports`, `evidence`.
 - **Event** `openhome_unknown_devices` mit Payload `{ips, hints}` — für
   Automationen/Nachrichten nutzbar.
-- **Log** (INFO): „Discovery: N unbekannte Host(s) …“ mit IPs und Hinweisen.
+- **Log** (INFO): Discovery-Zusammenfassung mit der Zahl unbekannter Hosts
+  und auto-übernommener Geräte (nur IP + Familie).
 
 ## Übernahme: `openhome.adopt_device`
 
@@ -80,7 +106,7 @@ Ein unbekannter Host wird als verwaltetes Gerät übernommen:
 ```yaml
 action: openhome.adopt_device
 data:
-  ip: "192.168.1.166"
+  ip: "192.168.1.103"
   family: shelly          # Pflicht: eine der 7 Familien
   name: "Balkon Steckdose"   # optional
   attrs:                    # optional — z. B. Zugangsdaten
@@ -104,25 +130,28 @@ Verhalten:
 ```yaml
 action: openhome.reject_device
 data:
-  ip: "192.168.1.99"
+  ip: "192.168.1.109"
 ```
 
 Der Host wandert auf die Ablehnungsliste (`rejected_ips` in der
-Config-Entry) und wird **nie wieder** gefingerprintet oder vorgeschlagen. Rückgängig:
-Eintrag in der Config-Entry (Einstellungen → OpenHome → Optionen) entfernen.
+Config-Entry) und wird **nie wieder** gefingerprintet oder vorgeschlagen.
+Rückgängig: eine „Un-Reject"-Funktion gibt es bisher nicht per Service/UI
+— Workaround s. o. (Integration entfernen und neu einrichten; die IP
+erscheint danach wieder als Kandidat).
 
 ## Grundregel & Grenzen
 
 - **Vertrauensentscheidung:** openhome steuert nur truly lokal Steuerbare.
   Cloud-pflichtige Geräte (Echo, Smart-TV, …) bitte **ablehnen** — siehe
   [`EXCLUSIONS.md`](EXCLUSIONS.md).
-- Das **Inventar bleibt die Source of Truth** für die ursprünglichen
-  108 Geräte; übernommene Geräte sind eine **Ergänzung** (Config-Entry),
-  sie werden *nicht* in `inventory.yaml` geschrieben.
+- Die **Discovery ist die Source of Truth**: übernommene Geräte leben in
+  der Config-Entry, nie in einer `inventory.yaml` geschrieben. Wer ein
+  optionales Inventar nutzt, verwaltet es getrennt (Dedup über IP).
 - Fingerprinting erkennt an Banner/Ports — Geräte ohne Web-Banner bleiben
   „unbekannt“ (ohne Hinweis) und brauchen manuelle Familien-Wahl.
 - Pro Sitzung wird jeder Host nur einmal sondiert; nach HA-Neustart können
-  Kandidaten erneut auftauchen (es sei denn, adopted/rejected ist persistiert).
+  Kandidaten erneut auftauchen (es sei denn, adopted/rejected ist
+  persistiert — auto-übernommene Geräte sind es).
 - DHCP-Adressen können wechseln: ein übernommenes Gerät kann dann unter
   neuer IP als neuer Kandidat auftauchen — erneut übernehmen, den veralteten
   Eintrag bei Bedarf ablehnen (oder statische DHCP-Leases setzen).

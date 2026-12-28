@@ -21,10 +21,13 @@ CONF_SCAN_INTERVAL: Final = "scan_interval"        # seconds
 CONF_IGNORED_IPS: Final = "ignored_ips"            # list[str]
 CONF_ADOPTED_DEVICES: Final = "adopted_devices"    # list[dict] user-adopted hosts
 CONF_REJECTED_IPS: Final = "rejected_ips"          # list[str] never fingerprinted
+CONF_AUTO_ADOPT: Final = "auto_adopt"              # bool: adopt high-confidence hosts
 
 DEFAULT_SUBNET: Final = "192.168.1.0/24"
 DEFAULT_SCAN_INTERVAL: Final = 60
-DEFAULT_IGNORED_IPS: Final = ["192.168.1.51", "192.168.1.94"]  # audit hosts
+DEFAULT_IGNORED_IPS: Final = []  # ships empty - real hosts are
+# user-specific; add them via the ignored_ips option
+DEFAULT_AUTO_ADOPT: Final = True
 
 # --- bundled inventory (relative to this package dir) ---
 INVENTORY_RELPATH: Final = "devices/inventory.yaml"
@@ -88,6 +91,15 @@ CLOUD_ONLY_FAMILIES: Final[dict[str, str]] = {
     "smartfox": "SMARTFOX — Cloud-Endpunkt im Firmware-JS bestaetigt.",
     "unknown_esp": "Unbekannte ESP-Geraete — Identitaet unklar.",
 }
+
+# Families eligible for AUTOMATIC adoption of high-confidence fingerprints:
+# locally controllable families only, never cloud-only ones. Hints outside
+# this set (or confidence below "high") only become pending candidates.
+AUTO_ADOPT_FAMILIES: Final[frozenset] = frozenset(
+    family_id
+    for family_id, meta in FAMILIES.items()
+    if meta.get("local") and family_id not in CLOUD_ONLY_FAMILIES
+)
 
 # Event bus
 EVENT_OPENHOME_UPDATED: Final = f"{DOMAIN}_updated"

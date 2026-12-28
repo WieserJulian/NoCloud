@@ -9,13 +9,116 @@ offline (see ``tests/test_adoption.py``).
 """
 from __future__ import annotations
 
+import ipaddress
 import logging
 from typing import Iterable
 
+from .const import AUTO_ADOPT_FAMILIES, CLOUD_ONLY_FAMILIES
 from .models import OpenHomeDevice
 from .registry import parse_device
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def auto_adoptable(
+    family_hint: str | None,
+    confidence: str,
+    allowed_families: Iterable[str] | None = None,
+) -> bool:
+    """Pure auto-adoption policy (evaluated by the engine after fingerprinting).
+
+    Only ``high``-confidence results whose family hint is a locally
+    controllable family may be adopted automatically. Cloud-only families
+    and unknown/missing hints never qualify — they stay pending candidates
+    for the user to decide.
+    """
+    if confidence != "high" or not family_hint:
+        return False
+    if family_hint in CLOUD_ONLY_FAMILIES:  # defensive: never auto-adopt cloud
+        return False
+    allowed = (
+        AUTO_ADOPT_FAMILIES
+        if allowed_families is None
+        else set(allowed_families)
+    )
+    return family_hint in allowed
+
+
+def merge_adopted_devices(
+    existing: Iterable[dict] | None, new: Iterable[dict]
+) -> list[dict]:
+    """Merge auto-adoptions into the persisted device list (pure, idempotent).
+
+    An entry for an already-present IP is REPLACED in place (position kept —
+    same-IP semantics as :func:`adopt_ip`); brand-new IPs are appended.
+    Merging the same batch twice yields an equal list, so the config-entry
+    persistence in ``__init__.py`` is safe across retries and restarts.
+    Entries without a usable ``ip`` are skipped; inputs are never mutated.
+    """
+    merged: list[dict] = [
+        dict(entry) for entry in (existing or []) if isinstance(entry, dict)
+    ]
+    for raw in new:
+        if not isinstance(raw, dict):
+            continue
+        ip = str(raw.get("ip") or "").strip()
+        if not ip:
+            continue
+        device = {**raw, "ip": ip}
+        for idx, entry in enumerate(merged):
+            if str(entry.get("ip") or "").strip() == ip:
+                merged[idx] = device  # same-IP replace, keep position
+                break
+        else:
+            merged.append(device)
+    return merged
+
+
+def adopt_guard(
+    ip: str,
+    *,
+    ignored: Iterable[str] | None = None,
+    rejected: Iterable[str] | None = None,
+    known: Iterable[str] | None = None,
+) -> str | None:
+    """Pure guard for ``openhome.adopt_device``: block reason or ``None``.
+
+    Blocks IPs on the ignore list (``ignored``), previously rejected IPs
+    (``rejected``) and IPs already managed from the (bundled) inventory
+    (``known``). User-adopted devices are NOT part of ``known`` —
+    re-adopting one replaces its entry (same-IP semantics of :func:`adopt_ip`).
+    """
+    ip = str(ip).strip()
+    if ip in {str(item).strip() for item in ignored or ()}:
+        return "on the ignore list"
+    if ip in {str(item).strip() for item in rejected or ()}:
+        return "previously rejected"
+    if ip in {str(item).strip() for item in known or ()}:
+        return "already managed from the inventory"
+    return None
+
+
+def _assert_json_safe(value, path: str = "attrs") -> None:
+    """Recursively verify *value* is JSON-serializable (pure, never raises others).
+
+    Config entries are persisted as JSON; only ``dict``/``list``/``str``/
+    ``int``/``float``/``bool``/``None`` may be stored. Anything else (set,
+    bytes, custom objects, ...) would break ``async_update_entry``
+    persistence. Raises ``ValueError`` naming the key path and the
+    offending TYPE NAME only — never the value itself (attrs may contain
+    credentials).
+    """
+    if isinstance(value, dict):
+        for key, item in value.items():
+            _assert_json_safe(item, f"{path}.{key}")
+        return
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            _assert_json_safe(item, f"{path}[{index}]")
+        return
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return
+    raise ValueError(f"{path} has unsupported type {type(value).__name__}")
 
 
 def build_adopted_device(
@@ -34,12 +137,19 @@ def build_adopted_device(
     entry from ``HubEngine.pending_adoptions`` (may be ``None``); its ports are
     used as a fallback and its discovery evidence is merged into ``attrs``.
 
-    Raises ``ValueError`` if *family* is not in *known_families* (when given).
+    Raises ``ValueError`` if *family* is not in *known_families* (when given),
+    if *ip* is not a valid IPv4/IPv6 address, or if the merged attrs contain
+    non-JSON-serializable values. Error messages contain ONLY the IP string /
+    key path / type name — never attrs values (they may be credentials).
     """
     if known_families is not None and family not in set(known_families):
         raise ValueError(f"Unknown family: {family!r}")
-    if not ip or not str(ip).strip():
-        raise ValueError("Adopted device requires an IP address")
+    ip_text = str(ip).strip()
+    try:
+        ipaddress.ip_address(ip_text)
+    except ValueError:
+        # message contains ONLY the invalid IP string (never secrets)
+        raise ValueError(f"Invalid IP address: {ip_text!r}") from None
 
     hint = hint or {}
     merged_attrs = dict(attrs or {})
@@ -50,13 +160,15 @@ def build_adopted_device(
     }
     if any(discovery.values()):
         merged_attrs.setdefault("discovery", {}).update(discovery)
+    # the WHOLE persisted dict (incl. discovery evidence) must be JSON-safe
+    _assert_json_safe(merged_attrs)
 
     if ports is None:
         ports = list(hint.get("ports") or [])
 
-    last_octet = str(ip).rsplit(".", 1)[-1]
+    last_octet = ip_text.rsplit(".", 1)[-1]
     return {
-        "ip": str(ip).strip(),
+        "ip": ip_text,
         "family": family,
         "name": name or f"OpenHome {family} {last_octet}",
         "local": True,
@@ -119,8 +231,9 @@ def adopt_ip(
     appends it to the existing *adopted_devices* list (an existing entry for
     the same IP is replaced, so re-adopting never duplicates). Returns
     ``(device_dict, updated_adopted_devices)``. Raises ``ValueError`` for an
-    unknown family. The result never contains more than the caller passed in
-    (no secrets are synthesized here).
+    unknown family, an invalid IP or non-JSON-safe attrs (messages contain
+    IPs / key paths / type names only). The result never contains more than
+    the caller passed in (no secrets are synthesized here).
     """
     pending = pending or None
     device = build_adopted_device(

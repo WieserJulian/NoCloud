@@ -1,15 +1,15 @@
 # openhome — Plan: Status & Todos
 
-Stand: 28.12.2026 · Projekt: `/home/wiju/dev/HomeAssistant/openhome`
+Stand: 28.12.2026 (v0.2.0-Release-Vorbereitung)
 
 Hub-artige Home-Assistant-Custom-Integration, die die beim Netzwerk-Audit
-(`netzwerk-audit.md`, 108 Geräte in 192.168.1.0/24) gefundenen Geräte
+(108 Geräte in 192.168.1.0/24, 26.12.2026) gefundenen Geräte
 **vollständig lokal** verwaltet — nur die truly lokal steuerbaren werden
 gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 
 ---
 
-## ✅ Status: fertig (v0.1.0)
+## ✅ Status: fertig (v0.2.0 — Release-Vorbereitung läuft)
 
 ### Kern (Pure Logic, ohne HA-Import testbar)
 | Datei | Inhalt |
@@ -29,7 +29,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 | `shelly.py` | 11 | RPC/HTTP, Gen1-Fallback, Gen3-Auth optional, Momentary | 39 |
 | `meross.py` | 11 | lokales MQTT (1883), AES-128-CBC-Option, Key einmalig extrahieren | 56 |
 | `tuya.py` | 13 lokal (+5 cloud-only) | TCP 6668, v3.3/3.4 + Session-Key-Verhandlung | 90 |
-| `camera_rtsp.py` | 7 | RTSP + Snapshot (Dahua/Tapo), `.131`-ONVIF-Bug umgangen | 29 |
+| `camera_rtsp.py` | 7 | RTSP + Snapshot (Dahua/Tapo), credential-freie Entity-URLs (vollständige URL nur intern, bedarfsgerecht), Snapshot mit Basic-Auth-Header, ONVIF-Bug-Marker | 55 (+17 Entity-Tests) |
 | `energy.py` | 4 | Fronius Solar-API; KEBA Best-Effort + opt. Modbus | 46 |
 | `climate.py` | 4 | Luxtronik Modbus (schreibbar), Dyson/Miele/Climax read-only | 55 |
 | `infra.py` | 18 | Synology DSM, UniFi, APC, TP-Link (XOR-Protokoll korrigiert), FRITZ!Box | 73 |
@@ -39,29 +39,38 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - `README.md`, `docs/EXCLUSIONS.md`, `docs/families/*.md` (7 Familien, Deutsch)
 - `scripts/tuya_key_extract.py` (einmalige Local-Key-Extraktion), `scripts/deploy_to_ha.sh`
 
-### Entdeckung & Übernahme (28.12.2026)
+### Entdeckung & Übernahme + Setup-Sweep (28.12.2026)
 - `fingerprint.py` — Banner-Fingerprinting unbekannte Hosts (read-only HTTP-GET, Signatur-Tabelle, timeout-begrenzt, nie werfend, stdlib-only)
-- `adoption.py` — reine Hilfsfunktionen: Gerät bauen/übernehmen/ablehnen, Kandidaten-Delta
-- `HubEngine`: `pending_adoptions`, `rejected_ips`, Rate-Limit pro Sitzung (je Host einmal)
+- `adoption.py` — reine Hilfsfunktionen: Gerät bauen/übernehmen/ablehnen, Kandidaten-Delta, `adopt_guard` (Ignore-/Reject-/Inventar-IPs)
+- `HubEngine`: `pending_adoptions`, `rejected_ips`, Rate-Limit pro Sitzung (je Host einmal); **Setup-Sweep**: erster Scan-Zyklus startet sofort bei jedem Setup/Neustart (non-blocking)
+- **Auto-Adopt**: hoch konfidente Treffer lokal-fähiger Familien werden automatisch übernommen (Option `auto_adopt`, Default `true`); unsichere bleiben Kandidaten
 - Services `openhome.adopt_device` / `openhome.reject_device` — persistiert in der Config-Entry (`adopted_devices`/`rejected_ips`), überlebt Neustarts + Integration-Updates
-- Event `openhome_unknown_devices` + Diagnose-Sensor `sensor.openhome_pending_adoptions`
-- Doku: `docs/ENTDECKUNG.md` + README-Abschnitt; Version 0.2.0
+- Event `openhome_unknown_devices` + Diagnose-Sensor „Ausstehende Geräte" (`sensor.ausstehende_geraete`, Translations-Key `pending_adoptions`)
+- Doku: `docs/ENTDECKUNG.md` + README-Abschnitt (umgeschrieben: Inventar optional, Setup-Sweep, Auto-Adopt); Version 0.2.0
+- Limitation (dokumentiert): ein auto-übernommenes Gerät lässt sich nicht per `reject_device` entfernen (Config-Entry-Eintrag manuell löschen)
 
 ### Verifikation (alles grün)
-- **500/500 pytest** — komplett offline, kein echter Netzwerkzugriff (430 Basis + 70 Entdeckung/Übernahme)
-- `compileall` sauber, alle JSONs validiert
+- **624/624 pytest** — komplett offline, kein echter Netzwerkzugriff (v0.1.0: 500; + Setup-Sweep/Review-Fixes: 565; + Camera-Fixes H1/H2/M1: 596; + B4/B5-Härtung: 624)
+- `compileall` sauber, alle JSONs validiert (strings.json ≡ translations/de.json, Key-Sets identisch)
 - Smoke: Inventory lädt, Hub mit 7 Treibern konstruierbar, **68 pollbare Geräte**, keine Familie ohne Treiber
 - Integrationsschlichter erledigt: Climate-Key-Mapping (`hvac_mode`→`climate:main`), Inventory-Wrapper im Registry, Manifest-Requirements
 - Repo initialisiert (28.12.2026): `main`, erster Commit `42d38f9`, CI-Workflow `tests.yml` (compileall + pytest, Python 3.12), `CODEOWNERS`/`requirements_test.txt` angelegt
 
 ### Nicht von openhome gesteuert (bewusst)
-- `.151` BL-NET → `ta_blnet`, `.125` Samsung AC → `samsung_ac_local`, `.126` WiNET → `winet` (eigene Integrationen)
+- BL-NET → `ta_blnet`, Samsung AC → `samsung_ac_local`, WiNET-Ofen → `winet` (eigene Integrationen)
 - 37 Cloud-only-Geräte (Echo ×10, Smart-TV, Fire TV, Dreame, Orbit, DREO ×2, BroadLink, SMARTFOX, ESP ×3, Smartphone, Tuya ohne 6668 ×5)
 
 ### Veröffentlichung (28.12.2026)
 - GitHub (öffentlich): https://github.com/WieserJulian/OpenHome — MIT-Lizenz (bereits auf GitHub angelegt), Remote `origin` gesetzt
-- HACS: `hacs.json`/`manifest.json` auf Version **0.2.0** (Discovery-Übernahme), Tag `v0.2.0`
-- Hinweis: Das Repo enthält das echte Inventar (IPs/MACs/Namen der 108 Geräte) — by design, da `devices/inventory.yaml` mit der Integration ausgeliefert wird; keine Secrets enthalten (durch `tests/test_inventory.py` erzwungen)
+- HACS: `hacs.json`/`manifest.json` auf Version **0.2.0** (Discovery-Übernahme + Setup-Sweep), Tag `v0.2.0`
+- **Inventar bleibt lokal**: das echte `devices/inventory.yaml` (IPs/MACs/Namen) wird per `.gitignore` aus dem Repo ausgeschlossen und nie committet; ausgeliefert wird nur `devices/inventory.example.yaml` (fiktive Geräte), das `tests/test_inventory.py` validiert. Die Integration findet Geräte ohne Inventar-Datei per Setup-Sweep (+ Übernahme-Services).
+- **Privacy-Sweep (abgeschlossen)**: keine echten IPs/MACs/Gerätenamen/Personal-Emails mehr in Docs, Tests, Code-Kommentaren, Skripten oder README (auch Kurzform-IPs eliminiert); `ONVIF_BROKEN_IPS`, `_IP_HINTS` und `DEFAULT_IGNORED_IPS` werden **leer** ausgeliefert (Mechanismus bleibt, User pflegt lokale Werte); Test-Fixtures auf fiktive Slots gemappt
+- **RTSP-Credentials maskiert** (Security-Entscheidung des Users): Entity-Attributes enthalten nur `rtsp://<ip>:554/<pfad>`; vollständige URL nur intern (`stream_source()`, bedarfsgerecht); Snapshot-Endpoint nutzt Basic-Auth-Header (nie URL-Creds); Reviewer-Highs H1 (`async_set_stream_source` existiert nicht → `stream_source()`-Override + STREAM-Flag) und H2 (`Camera.__init__` lief nie → expliziter Aufruf) behoben, 17 neue Entity-Tests mit HA-Stubs
+- **Frontend-Strings (fertig)**: `auto_adopt` (Config- + Options-Flow) und Sensor-Name „Ausstehende Geräte" in `strings.json` + `translations/de.json`; Key-Sets verifiziert identisch
+- **README/ENTDECKUNG umgeschrieben (fertig)**: Inventar optional, Setup-Sweep, Auto-Adopt-Flow, neue Config-Keys, Limitationen (Auto-Adopt-Rückbau), api.py-Log-Meldung generalisiert
+- **Härtung B4/B5 (fertig)**: IP-Validierung (`ipaddress.ip_address`) in `build_adopted_device`/`parse_device`, Adopt-Handler fängt `ValueError` ab; Attrs-JSON-Safety (`_assert_json_safe`: rekursiv, Fehler nennt nur Typ-Name + Pfad, nie Wert-Inhalt); +27 Tests (Adoption 55, Registry 17, Services 13)
+- **Test-Fixtures final sanitisiert**: restliche echte IPs in `tests/` auf freie Slots gemappt (177–182, 204/205), `test_discovery.py` nutzt fiktives `10.42.0.0/24`; Kurzform-Leaks eliminiert
+- **Release (durchgeführt)**: `devices/inventory.yaml` per `git rm --cached` + History-Rewrite (`filter-branch` über `b1b9b23..HEAD`) entfernt und alle unpushed Commits auf GitHub-noreply umauthorisiert; frischer Klon verifiziert (pytest grün, kein Inventar im Klon); Push `main` + Tag `v0.2.0`
 
 ---
 
@@ -69,22 +78,22 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 
 ### Vor Inbetriebnahme (muss der User einmalig machen)
 - [ ] **Zugangsdaten/Keys als `device.attrs`** pflegen (Niemand hardcodiert sie im Repo):
-  - [ ] Shelly Gen3 (`.165` Pro 4PM, `.174`/`.176` Mini G3): `shelly_username`/`shelly_password`
+  - [ ] Shelly Gen3 (1× Pro 4PM, 2× Mini G3): `shelly_username`/`shelly_password`
   - [ ] Meross ×11: Local-Keys extrahieren (meross_lan oder Cloud-API) → `local_key`; **Achtung Koexistenz** mit bestehender `meross_lan`-Integration (nicht parallel dasselbe Gerät schalten)
   - [ ] Tuya ×13: Local-Keys via `scripts/tuya_key_extract.py` (Tuya-IoT-API-Credentials als Env-Variablen) oder HACS `tuya_local`
-  - [ ] Kameras `.131/.133/.135/.137/.141/.142/.143`: `rtsp_user`/`rtsp_pass`
-  - [ ] Synology `.7/.8/.9`: `dsm_user`/`dsm_pass`; UniFi: `unifi_token`; FRITZ!Box `.254`: `fritz_user`/`fritz_pass`
-  - [ ] Luxtronik `.150`: `luxtronik_registers` (mode/set_temp-Leseregel + optionale Schreib-Register)
-  - [ ] Dyson `.48`: auth nur wenn Credential-Extraktion gelingt — sonst bleibt es read-only/unavailable (ehrlich dokumentiert)
+  - [ ] Kameras (7 Stück): `rtsp_user`/`rtsp_pass`
+  - [ ] Synology (3 NAS): `dsm_user`/`dsm_pass`; UniFi: `unifi_token`; FRITZ!Box: `fritz_user`/`fritz_pass`
+  - [ ] Luxtronik: `luxtronik_registers` (mode/set_temp-Leseregel + optionale Schreib-Register)
+  - [ ] Dyson: auth nur wenn Credential-Extraktion gelingt — sonst bleibt es read-only/unavailable (ehrlich dokumentiert)
 - [ ] **Deployen**: `scripts/deploy_to_ha.sh <HA_CONFIG_DIR> [user@host]` oder als HACS-Repo einbinden → HA-Neustart → „OpenHome (Local)" in der UI einrichten
 
 ### Erste echte Tests (nach Deploy, im LAN)
 - [ ] Discovery-Smoke: Subnetz-Scan findet die inventarisierten hosts (Ports-Match vs. Audit)
-- [ ] Pro Familie 1 Gerät gegen echte Hardware verifizieren (probe → update → command): Shelly `.166`, Meross `.19`, Tuya `.14`, Dahua `.133`, Fronius `.160`, Luxtronik `.150`, Synology `.7`
-- [ ] Shelly Gen3-Auth-Verhalten an `.165` prüfen (401-Pfad vs. creds)
+- [ ] Pro Familie 1 Gerät gegen echte Hardware verifizieren (probe → update → command): je 1× Shelly, Meross, Tuya, Dahua, Fronius, Luxtronik, Synology
+- [ ] Shelly Gen3-Auth-Verhalten an einem Gen3-Gerät prüfen (401-Pfad vs. creds)
 - [ ] Tuya-Handshake an echtem Gerät: v3.3 vs. v3.4 / Session-Key-Pfad, DP-Mapping gegen reale DP-Typen justieren
-- [ ] KEBA `.161/.162`: echten Status-Endpoint finden (`keba_endpoints` attrs nachschärfen); Schreib-Endpoint nur setzen wenn verifiziert
-- [ ] UniFi `.238–.248`: Token-Flow + Geraete-Stats gegen echten Controller testen
+- [ ] KEBA (2 Wallboxen): echten Status-Endpoint finden (`keba_endpoints` attrs nachschärfen); Schreib-Endpoint nur setzen wenn verifiziert
+- [ ] UniFi-Geräte: Token-Flow + Geraete-Stats gegen echten Controller testen
 - [ ] Entity-Namen/Icons/Units im UI durchgehen, fehlende `device_class`/`state_class` nachziehen
 
 ### Code-Qualität / Features (offen)
@@ -99,10 +108,11 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - [ ] README um real getestete Status-Spalte ergänzen (nach LAN-Verifikation)
 
 ### Backlog (Ideen)
+- [ ] **Un-Adopt/Un-Reject**: Service oder Options-Flow-Feld zum Entfernen übernommener/abgelehner Geräte (aktuell nur „Integration löschen + neu einrichten"; v0.2.0 dokumentiert als Limitation)
 - [ ] Szenen/Automation-Helper: `openhome_updated`-Event für Automationsnutzen ausbauen
 - [ ] Diagnostics-Support (`homeassistant.helpers.diagnostic`) für Bugreports
 - [ ] Inventory-Neugenerierung als Service/Automatin (Audit ist Momentaufnahme)
-- [ ] Energy: Fronius-Ohmpilot-Modus (`.158`) falls Modell bestätigt — EVU-Preise/Tarife optional
+- [ ] Energy: Fronius-Ohmpilot-Modus (älteres Fronius-Modell) falls bestätigt — EVU-Preise/Tarife optional
 
 ---
 

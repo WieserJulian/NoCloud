@@ -10,10 +10,13 @@ import asyncio
 import json
 import textwrap
 
+import pytest
+
 from custom_components.openhome import coordinator
 from custom_components.openhome.api import OpenHomeHub
 from custom_components.openhome.const import (
     CONF_ADOPTED_DEVICES,
+    CONF_AUTO_ADOPT,
     CONF_ENABLED_FAMILIES,
     CONF_IGNORED_IPS,
     CONF_REJECTED_IPS,
@@ -25,9 +28,9 @@ from custom_components.openhome.fingerprint import FingerprintResult
 from custom_components.openhome.models import OpenHomeDevice
 from custom_components.openhome.registry import DeviceRegistry
 
-UNKNOWN_IP = "192.168.1.77"
-REJECTED_IP = "192.168.1.50"
-KNOWN_IP = "192.168.1.30"
+UNKNOWN_IP = "192.168.1.177"
+REJECTED_IP = "192.168.1.178"
+KNOWN_IP = "192.168.1.180"
 
 
 def make_engine(*, found=None, fingerprint=None):
@@ -149,14 +152,14 @@ async def test_ignored_ip_is_never_fingerprinted(monkeypatch):
     state, engine = build(
         monkeypatch,
         registry,
-        found={UNKNOWN_IP: [80], "192.168.1.51": [80]},
-        excluded_ips=["192.168.1.51"],
+        found={UNKNOWN_IP: [80], "192.168.1.187": [80]},
+        excluded_ips=["192.168.1.187"],
     )
 
     await engine.async_scan_once()
 
     assert state["fp_calls"] == [UNKNOWN_IP]
-    assert "192.168.1.51" not in engine.pending_adoptions
+    assert "192.168.1.187" not in engine.pending_adoptions
 
 
 async def test_runtime_reject_stops_fingerprinting(monkeypatch):
@@ -241,7 +244,7 @@ async def test_fingerprint_concurrency_is_bounded(monkeypatch):
 
 SAMPLE_YAML = textwrap.dedent(
     """
-    - ip: 192.168.1.165
+    - ip: 192.168.1.184
       family: shelly
       model: "Plug S"
       name: "Test Steckdose"
@@ -270,7 +273,7 @@ def make_hub(tmp_path, config=None, **overrides):
 def test_hub_applies_adopted_devices_at_startup(tmp_path):
     adopted = [
         {
-            "ip": "192.168.1.77",
+            "ip": "192.168.1.177",
             "family": "tuya",
             "name": "Steckdose Bad",
             "local": True,
@@ -279,7 +282,7 @@ def test_hub_applies_adopted_devices_at_startup(tmp_path):
         }
     ]
     hub = make_hub(tmp_path, config={CONF_ADOPTED_DEVICES: adopted})
-    device = hub.device("192.168.1.77")
+    device = hub.device("192.168.1.177")
     assert device is not None
     assert device.family == "tuya"
     assert device.name == "Steckdose Bad"
@@ -304,3 +307,202 @@ def test_from_config_defaults_have_no_adoptions(tmp_path):
     hub = make_hub(tmp_path)
     assert hub.adopted_devices == []
     assert hub.rejected_ips == []
+
+
+# ---------------------------------------------------------------------------
+# auto-adoption (high-confidence hosts adopted without user action)
+# ---------------------------------------------------------------------------
+
+
+async def test_auto_adopt_high_confidence_local_family(monkeypatch):
+    registry = DeviceRegistry()
+    # default fake fingerprint: tuya / high -> eligible for auto-adoption
+    _state, engine = build(
+        monkeypatch, registry, found={UNKNOWN_IP: [80, 6668]}, auto_adopt=True
+    )
+
+    changed = await engine.async_scan_once()
+
+    assert changed is True
+    assert engine.pending_adoptions == {}  # adopted, not pending
+    assert len(engine.auto_adopted) == 1
+    adopted = engine.auto_adopted[0]
+    assert adopted["ip"] == UNKNOWN_IP
+    assert adopted["family"] == "tuya"
+    json.dumps(engine.auto_adopted)  # persistence-ready
+    device = registry.get(UNKNOWN_IP)
+    assert device is not None
+    assert device.family == "tuya"
+
+
+async def test_auto_adopt_disabled_leaves_pending(monkeypatch):
+    registry = DeviceRegistry()
+    _state, engine = build(monkeypatch, registry, found={UNKNOWN_IP: [80]})
+    # engine default: auto_adopt False
+
+    await engine.async_scan_once()
+
+    assert UNKNOWN_IP in engine.pending_adoptions
+    assert engine.auto_adopted == []
+    assert registry.get(UNKNOWN_IP) is None
+
+
+async def test_auto_adopt_low_confidence_stays_pending(monkeypatch):
+    registry = DeviceRegistry()
+
+    async def weak(ip, ports):
+        return FingerprintResult("shelly", "medium", ["maybe"])
+
+    _state, engine = build(
+        monkeypatch,
+        registry,
+        found={UNKNOWN_IP: [80]},
+        fingerprint=weak,
+        auto_adopt=True,
+    )
+
+    await engine.async_scan_once()
+
+    assert UNKNOWN_IP in engine.pending_adoptions
+    assert engine.auto_adopted == []
+
+
+@pytest.mark.parametrize(
+    "hint",
+    ["echo", "smarttv", "dreame", None],  # cloud-only families + no hint
+)
+async def test_auto_adopt_never_cloud_only_or_hintless(monkeypatch, hint):
+    registry = DeviceRegistry()
+
+    async def cloud(ip, ports):
+        return FingerprintResult(hint, "high", ["signature"])
+
+    _state, engine = build(
+        monkeypatch,
+        registry,
+        found={UNKNOWN_IP: [80]},
+        fingerprint=cloud,
+        auto_adopt=True,
+    )
+
+    await engine.async_scan_once()
+
+    assert UNKNOWN_IP in engine.pending_adoptions
+    assert engine.auto_adopted == []
+
+
+async def test_auto_adopt_never_touches_registered_ip(monkeypatch):
+    registry = DeviceRegistry([OpenHomeDevice(ip=KNOWN_IP, family="shelly")])
+
+    async def high_shelly(ip, ports):
+        return FingerprintResult("shelly", "high", ["banner"])
+
+    _state, engine = build(
+        monkeypatch,
+        registry,
+        found={KNOWN_IP: [80]},  # registered -> filtered out of `unknown`
+        fingerprint=high_shelly,
+        auto_adopt=True,
+    )
+
+    await engine.async_scan_once()
+
+    assert engine.auto_adopted == []
+    assert engine.pending_adoptions == {}
+
+
+async def test_take_auto_adoptions_drains_batch(monkeypatch):
+    registry = DeviceRegistry()
+    _state, engine = build(
+        monkeypatch, registry, found={UNKNOWN_IP: [80]}, auto_adopt=True
+    )
+
+    await engine.async_scan_once()
+    batch = engine.take_auto_adoptions()
+    assert [entry["ip"] for entry in batch] == [UNKNOWN_IP]
+    assert engine.take_auto_adoptions() == []  # drained
+
+
+# ---------------------------------------------------------------------------
+# in-flight tracking (m1: no host fingerprinted twice concurrently)
+# ---------------------------------------------------------------------------
+
+
+async def test_inflight_ip_is_not_fingerprinted_twice(monkeypatch):
+    registry = DeviceRegistry()
+    started = asyncio.Event()
+    release = asyncio.Event()
+    calls = []
+
+    async def slow_fingerprint(ip, ports, timeout=2.0):
+        calls.append(ip)
+        started.set()
+        await release.wait()
+        return FingerprintResult()
+
+    _state, engine = build(
+        monkeypatch,
+        registry,
+        found={UNKNOWN_IP: [80]},
+        fingerprint=slow_fingerprint,
+    )
+
+    task = asyncio.create_task(engine._fingerprint_unknown({UNKNOWN_IP: [80]}))
+    await asyncio.wait_for(started.wait(), 1)
+    assert engine._fingerprinting == {UNKNOWN_IP}  # marked BEFORE gathering
+
+    # a concurrent cycle must skip the in-flight host entirely
+    assert await engine._fingerprint_unknown({UNKNOWN_IP: [80]}) is False
+
+    release.set()
+    await task
+    assert calls == [UNKNOWN_IP]
+    assert engine._fingerprinting == set()  # cleaned up after completion
+    assert UNKNOWN_IP in engine.pending_adoptions
+
+
+async def test_inflight_cleanup_on_cancel(monkeypatch):
+    registry = DeviceRegistry()
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def slow_fingerprint(ip, ports, timeout=2.0):
+        started.set()
+        await release.wait()
+        return FingerprintResult()
+
+    _state, engine = build(
+        monkeypatch,
+        registry,
+        found={UNKNOWN_IP: [80]},
+        fingerprint=slow_fingerprint,
+    )
+
+    task = asyncio.create_task(engine._fingerprint_unknown({UNKNOWN_IP: [80]}))
+    await asyncio.wait_for(started.wait(), 1)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert engine._fingerprinting == set()  # finally-cleanup survived
+
+
+# ---------------------------------------------------------------------------
+# hub wiring: auto_adopt config option
+# ---------------------------------------------------------------------------
+
+
+def test_hub_auto_adopt_defaults_on(tmp_path):
+    hub = make_hub(tmp_path)  # no CONF_AUTO_ADOPT in config
+    assert hub.engine.auto_adopt is True
+
+
+def test_hub_auto_adopt_explicit_off(tmp_path):
+    hub = make_hub(tmp_path, config={CONF_AUTO_ADOPT: False})
+    assert hub.engine.auto_adopt is False
+
+
+def test_hub_take_auto_adoptions_delegates_to_engine(tmp_path):
+    hub = make_hub(tmp_path)
+    hub.engine.auto_adopted.append({"ip": UNKNOWN_IP, "family": "tuya"})
+    assert hub.take_auto_adoptions() == [{"ip": UNKNOWN_IP, "family": "tuya"}]
+    assert hub.take_auto_adoptions() == []

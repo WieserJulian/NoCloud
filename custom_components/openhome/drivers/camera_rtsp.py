@@ -13,13 +13,24 @@ Credentials are never hardcoded: they are read from ``device.attrs``
 (``rtsp_user`` / ``rtsp_pass``, typically from the inventory) or from the
 driver configuration (constructor arguments / instance attributes).
 
+Security (credential masking)
+-----------------------------
+Public surfaces (entity attributes, ``device.attrs["rtsp_url"]``, logs,
+anything persisted) only ever contain the CREDENTIAL-FREE URL
+(``rtsp://<ip>:554/<path>``). The full URL with percent-encoded
+``user:pass@`` exists only transiently for internal consumption (HA camera
+stream setup) via :func:`build_internal_rtsp_url` /
+:meth:`CameraRtspDriver.internal_stream_url` — build it on demand at the
+point of use, never store or log it.
+
 Notes
 -----
-- ``192.168.1.131`` ("CAM Terasse") has a broken ONVIF implementation (HA
-  ``setup_retry`` timeouts). For this camera use the plain RTSP URL plus the
-  snapshot endpoint instead of ONVIF. See ``ONVIF_BROKEN_IPS``.
-- ``192.168.1.133`` has no HTTP port open (only 554/5000), so the HTTP
-  snapshot probe will fail there; RTSP still works.
+- Some cameras have a broken ONVIF implementation (HA ``setup_retry``
+  timeouts). For those, use the plain RTSP URL plus the snapshot endpoint
+  instead of ONVIF; list affected IPs in ``ONVIF_BROKEN_IPS`` (ships
+  empty — extend it in your local deployment).
+- Some cameras expose no HTTP port (only 554/5000), so the HTTP snapshot
+  probe will fail there; RTSP still works.
 - ``aiohttp`` is imported lazily (it ships with Home Assistant core) so this
   module stays importable in a plain Python environment.
 
@@ -47,9 +58,11 @@ _DAHUA_SNAPSHOT_PATH = "/cgi-bin/snapshot.cgi"
 KNOWN_BRANDS = ("dahua", "tapo")
 
 #: Cameras with a known broken ONVIF implementation (HA "setup_retry"
-#: timeouts, see netzwerk-audit). For these, use plain RTSP + snapshot
-#: endpoint instead of ONVIF.
-ONVIF_BROKEN_IPS = frozenset({"192.168.1.131"})
+#: timeouts): for these, use plain RTSP + snapshot endpoint instead of
+#: ONVIF. Ships EMPTY — real device addresses are user-specific and must
+#: not be published. The marker is informational only; extend the
+#: frozenset in your local deployment if needed.
+ONVIF_BROKEN_IPS: frozenset[str] = frozenset()
 
 #: Entity key for the single "main stream" camera entity per device.
 MAIN_ENTITY_KEY = "camera:main"
@@ -85,7 +98,13 @@ def build_rtsp_url(
     - Tapo:  ``rtsp://user:pass@ip:554/stream1``
 
     Credentials are percent-encoded; when both are empty the authority
-    component is omitted entirely.
+    component is omitted entirely (credential-free URL, safe for public
+    surfaces such as entity attributes).
+
+    Security: a URL built WITH credentials must only be used for immediate
+    internal consumption (stream setup); never store it in attributes,
+    device attrs, logs, or persistence. Use :func:`build_internal_rtsp_url`
+    for that on-demand construction.
     """
     if brand not in KNOWN_BRANDS:
         raise ValueError(f"unknown camera brand: {brand!r}")
@@ -98,6 +117,36 @@ def build_rtsp_url(
             f"?channel={channel}&subtype={subtype}"
         )
     return f"rtsp://{auth}{ip}:{RTSP_PORT}{_TAPO_RTSP_PATH}"
+
+
+def build_internal_rtsp_url(
+    device: OpenHomeDevice,
+    default_user: str = "",
+    default_pass: str = "",
+) -> str | None:
+    """Build the FULL RTSP URL (with credentials) for *device* — internal use only.
+
+    Resolves credentials with the same precedence as the driver:
+    ``device.attrs["rtsp_user"/"rtsp_pass"]`` win over *default_user* /
+    *default_pass* (driver configuration). Brand is taken from
+    ``device.attrs["brand"]`` or detected from model/name text.
+
+    Security: the returned URL contains percent-encoded credentials. Pass it
+    directly to the immediate consumer (e.g. HA camera stream setup) and
+    NEVER write it to entity attributes, device attrs, logs, or persistence.
+    Returns ``None`` when the device has no IP or an unknown brand.
+    """
+    if not device.ip:
+        return None
+    # m1: normalize the raw attrs brand ("Dahua", " TAPO ") before the
+    # membership check; detect_brand() lowercases attrs and also inspects
+    # model/name text as a fallback.
+    brand = detect_brand(device) or ""
+    if brand not in KNOWN_BRANDS:
+        return None
+    user = str(device.attrs.get("rtsp_user") or default_user or "")
+    password = str(device.attrs.get("rtsp_pass") or default_pass or "")
+    return build_rtsp_url(device.ip, brand, user, password)
 
 
 def build_snapshot_url(ip: str, brand: str) -> str | None:
@@ -134,6 +183,22 @@ class CameraRtspDriver(BaseDriver):
         user = device.attrs.get("rtsp_user") or self._default_user or ""
         password = device.attrs.get("rtsp_pass") or self._default_pass or ""
         return str(user), str(password)
+
+    def internal_stream_url(self, device: OpenHomeDevice) -> str | None:
+        """Full RTSP URL INCLUDING credentials — internal consumption only.
+
+        Resolves credentials with the driver precedence (device attrs win
+        over the constructor-configured defaults) and returns ``None`` when
+        the device has no IP or an unknown brand.
+
+        Security: hand the result directly to the immediate consumer (HA
+        camera stream setup). NEVER store it in entity attributes,
+        ``device.attrs``, logs, or persistence — those surfaces must stay
+        credential-free (see the module docstring).
+        """
+        return build_internal_rtsp_url(
+            device, self._default_user, self._default_pass
+        )
 
     # -- network helpers (never raise) --------------------------------------
 
@@ -190,7 +255,9 @@ class CameraRtspDriver(BaseDriver):
                             return get_resp.status in (200, 401, 403)
                     return resp.status in (200, 401, 403)
         except Exception as err:  # noqa: BLE001 - probe must never raise
-            _LOGGER.debug("snapshot check failed for %s: %s", device.ip, err)
+            # log the exception TYPE only — never the message itself
+            # (defence in depth for the credential-masking contract).
+            _LOGGER.debug("snapshot check failed for %s: %s", device.ip, type(err).__name__)
             return False
 
     # -- driver contract ------------------------------------------------------
@@ -201,6 +268,10 @@ class CameraRtspDriver(BaseDriver):
         Checks TCP 554 and (for Dahua) the HTTP snapshot endpoint. Enriches
         ``device.attrs`` with brand/URLs in place. Never raises.
         """
+        # m2: same empty-IP guard as async_update — never probe without one.
+        # getattr keeps the guard raise-free even for malformed devices.
+        if not getattr(device, "ip", ""):
+            return False
         try:
             brand = detect_brand(device)
             if brand is None:
@@ -212,11 +283,11 @@ class CameraRtspDriver(BaseDriver):
             if not await self._tcp_probe(device.ip, RTSP_PORT, self.probe_timeout):
                 return False
 
-            user, password = self._credentials(device)
             device.attrs["brand"] = brand
-            device.attrs["rtsp_url"] = build_rtsp_url(
-                device.ip, brand, user, password
-            )
+            # SECURITY: credential-free URL only — attrs may be surfaced or
+            # persisted downstream. The full URL is built on demand via
+            # ``internal_stream_url`` / ``build_internal_rtsp_url``.
+            device.attrs["rtsp_url"] = build_rtsp_url(device.ip, brand)
             snapshot_url = build_snapshot_url(device.ip, brand)
             if snapshot_url:
                 device.attrs["snapshot_url"] = snapshot_url
@@ -244,11 +315,15 @@ class CameraRtspDriver(BaseDriver):
         try:
             if not device.ip:
                 return []
-            brand = str(device.attrs.get("brand") or detect_brand(device) or "")
+            # m1: delegate to detect_brand so a capitalized/mixed-case
+            # ``brand`` attr ("Dahua") is normalized before the check.
+            brand = detect_brand(device) or ""
             if brand not in KNOWN_BRANDS:
                 return []
-            user, password = self._credentials(device)
-            rtsp_url = build_rtsp_url(device.ip, brand, user, password)
+            # SECURITY: credential-free URL for all public surfaces (entity
+            # attributes, device.attrs). The full URL with credentials is
+            # built on demand only (see ``internal_stream_url``).
+            rtsp_url = build_rtsp_url(device.ip, brand)
             snapshot_url = build_snapshot_url(device.ip, brand)
 
             device.attrs["brand"] = brand
@@ -277,10 +352,12 @@ class CameraRtspDriver(BaseDriver):
                 )
             ]
         except Exception as err:  # noqa: BLE001 - update must never raise
+            # log the exception TYPE only — a message could interpolate a
+            # URL and leak credentials into the logs (see m3 in camera.py).
             _LOGGER.warning(
                 "camera update failed for %s: %s",
                 getattr(device, "ip", "?"),
-                err,
+                type(err).__name__,
             )
             return []
 

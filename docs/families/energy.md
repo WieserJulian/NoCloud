@@ -6,17 +6,17 @@ OpenHome steuert alle Geräte dieser Familie **vollständig lokal** über HTTP i
 LAN — keine Vendor-Cloud nötig. Der Untertyp (Fronius vs. KEBA) wird per
 `attrs["subtype"]`/`attrs["brand"]` oder Model-/Name-Text erkannt.
 
-## Geräteliste (laut Netzwerk-Audit, Subnetz 192.168.1.0/24)
+## Gerätebestand (laut Netzwerk-Audit, Subnetz 192.168.1.0/24)
 
-| IP | Modell | MAC | Ports | Anmerkung |
-|----|--------|-----|-------|-----------|
-| 192.168.1.158 | Fronius (älterer Symo-Wechselrichter oder Ohmpilot) | `00:03:ac:5e:a0:3d` | 80 | altes Solar-Web-UI; evtl. ohne `/api/heartbeat` |
-| 192.168.1.160 | Fronius Symo GEN24 100 Plus (Hybrid) | `00:03:ac:3f:a3:65` | 80, 443, 5000 | mDNS „Fronius Symo GEN24 100 Plus-33102173", nginx |
-| 192.168.1.161 | KEBA KeContact P30 Wallbox | `00:60:b5:46:2c:e5` | 80 | lwIP, Typ unklar — Best-Effort |
-| 192.168.1.162 | KEBA KeContact P30 Wallbox | `00:60:b5:36:79:d3` | 80 | FW v3.10.61 |
+Insgesamt **4 Geräte**: 1× älterer Fronius (Symo-Wechselrichter oder
+Ohmpilot; nur Port 80 offen — altes Solar-Web-UI, evtl. ohne
+`/api/heartbeat`), 1× Fronius Symo GEN24 100 Plus (Hybrid; Ports
+80/443/5000, mDNS-Ausschilderung, nginx) und 2× KEBA KeContact P30
+Wallbox.
 
 Bei KEBA ist **weder 502 (Modbus) noch 443** offen — lokale Anbindung
-primär über HTTP auf Port 80.
+primär über HTTP auf Port 80 (lwIP); eine Wallbox läuft mit FW v3.10.61,
+die andere mit unklarem Typ — beides Best-Effort.
 
 ## Fronius Solar API (HTTP, JSON — öffentlich dokumentiert)
 

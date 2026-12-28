@@ -67,18 +67,18 @@ INVERTER_KWH = {
 }
 
 
-def _fronius(ip: str = "192.168.1.160", **attrs) -> OpenHomeDevice:
+def _fronius(ip: str = "192.168.1.224", **attrs) -> OpenHomeDevice:
     return OpenHomeDevice(
         ip=ip,
         family="energy",
         model="Fronius Symo GEN24 100 Plus (Hybrid)",
-        name="Fronius-33102173",
+        name="Fronius-Beispiel",
         ports=[80, 443, 5000],
         attrs=attrs,
     )
 
 
-def _keba(ip: str = "192.168.1.162", **attrs) -> OpenHomeDevice:
+def _keba(ip: str = "192.168.1.225", **attrs) -> OpenHomeDevice:
     return OpenHomeDevice(
         ip=ip,
         family="energy",
@@ -290,7 +290,7 @@ async def test_probe_fronius_success_enriches_device(monkeypatch):
     drv = EnergyDriver()
 
     async def ok_tcp(host, port, timeout=None):
-        assert (host, port) == ("192.168.1.160", 80)
+        assert (host, port) == ("192.168.1.224", 80)
         return True
 
     async def ok_heartbeat(device):
@@ -313,7 +313,7 @@ async def test_fronius_heartbeat_success_flag(monkeypatch):
 
 
 async def test_fronius_heartbeat_falls_back_to_powerflow(monkeypatch):
-    """Older firmware (.158) has no /api/heartbeat -> powerflow as fallback."""
+    """Older firmware has no /api/heartbeat -> powerflow as fallback."""
     drv = EnergyDriver()
     fake = _FakeApi(
         {
@@ -322,7 +322,7 @@ async def test_fronius_heartbeat_falls_back_to_powerflow(monkeypatch):
         }
     )
     monkeypatch.setattr(drv, "_get_json", fake)
-    dev = _fronius(ip="192.168.1.158")
+    dev = _fronius(ip="192.168.1.223")
     assert await drv._fronius_heartbeat(dev) is True
     assert [c[1] for c in fake.calls] == [
         energy.FRONIUS_HEARTBEAT_PATH,
@@ -508,11 +508,11 @@ async def test_modbus_read_request_and_response_framing(monkeypatch):
     writer = _FakeWriter()
 
     async def fake_open(host, port, **kwargs):
-        assert (host, port) == ("192.168.1.162", 502)
+        assert (host, port) == ("192.168.1.225", 502)
         return reader, writer
 
     monkeypatch.setattr(energy.asyncio, "open_connection", fake_open)
-    assert await _modbus_read("192.168.1.162", 4, 300, 1) == [500]
+    assert await _modbus_read("192.168.1.225", 4, 300, 1) == [500]
 
     req = writer.written
     # MBAP header: random tid, protocol 0, length 6, unit 1
@@ -630,7 +630,7 @@ async def test_command_keba_sends_params(monkeypatch):
     monkeypatch.setattr(drv, "_get_json", fake)
 
     await drv.async_command(dev, "switch:charging_enabled", True)
-    assert fake.calls[-1] == ("192.168.1.162", "/api/charge", {"enable": "1"})
+    assert fake.calls[-1] == ("192.168.1.225", "/api/charge", {"enable": "1"})
     await drv.async_command(dev, "number:max_current", 13.5)
     assert fake.calls[-1][2] == {"maxcurrent": "13.5"}
 

@@ -14,7 +14,7 @@ Der Treiber erkennt den Sub-Typ in dieser Reihenfolge:
 3. Hersteller-Attribut `vendor`
 4. Offene Ports (502 → Luxtronik, 1883 → Dyson)
 5. IP-Hinweis-Tabelle aus dem Netzwerk-Audit (letzter Ausweg):
-   `.150` → Luxtronik, `.48` → Dyson, `.49` → Miele, `.153` → Climax
+   die im Audit hinterlegten IP→Subtyp-Zuordnungen der vier Sub-Typen
 
 Erkenntnis ist erfolgreich, wird das Attribut `climate_subtype` am Gerät
 gespeichert.
@@ -31,7 +31,7 @@ Wer diese Sub-Typen nutzen will, muss die Pakete in `manifest.json`
 `requirements` eintragen. Fehlen sie, meldet der Treiber einen klaren
 Fehler bzw. bleibt das Gerät `unavailable` — die Integration lädt trotzdem.
 
-### 1. Luxtronik-Wärmepumpe (Standard-IP `.150`)
+### 1. Luxtronik-Wärmepumpe
 
 - **Protokoll:** Modbus TCP (Port 502, Unit-ID 1), reiner Stdlib-Client
   (FC3/FC4 lesen, FC16 schreiben, `struct`-Frames — kein externes Paket).
@@ -81,7 +81,7 @@ Fehler bzw. bleibt das Gerät `unavailable` — die Integration lädt trotzdem.
   verifizieren. Der Standardpfad ist **read-only**; schreibende Register
   können die Anlage direkt beeinflussen.
 
-### 2. Dyson Lüfter/Purifier (Standard-IP `.48`)
+### 2. Dyson Lüfter/Purifier
 
 - **Protokoll:** MQTT (Port 1883, `dyson_port` überschreibbar), paho-mqtt
   (lazy import, v1/v2-API wird toleriert).
@@ -106,7 +106,7 @@ Fehler bzw. bleibt das Gerät `unavailable` — die Integration lädt trotzdem.
   wirft `NotImplementedError`) — Dyson-Steuerung erfolgt über die Dyson-App.
   Das Topic-Layout variiert je nach Firmwaregeneration.
 
-### 3. Miele (Standard-IP `.49`)
+### 3. Miele
 
 - **Protokoll:** HTTP(S) `/api` (aiohttp, lazy import).
 - **TLS:** Miele nutzt oft **Self-Signed-Zertifikate** → der Treiber
@@ -122,7 +122,7 @@ Fehler bzw. bleibt das Gerät `unavailable` — die Integration lädt trotzdem.
   bewusst nicht unterstützt** (`NotImplementedError`) — Bedienung nur über
   die Miele-App.
 
-### 4. Climax Klimageräte (Standard-IP `.153`)
+### 4. Climax Klimageräte
 
 - **Protokoll:** HTTP-Weboberfläche (MQX-Panel) mit **Basic-Auth**; HTTP
   läuft über denselben lazy-aiohttp-Seam wie Miele.
@@ -145,11 +145,11 @@ Fehler bzw. bleibt das Gerät `unavailable` — die Integration lädt trotzdem.
 Folgende Klima-verwandte Geräte im Netzwerk nutzen **existierende**
 Home-Assistant-Integrationen und sind bewusst **nicht** Teil dieses Treibers:
 
-| Gerät | Standard-IP | Bestehende Integration |
-|-------|-------------|------------------------|
-| BL-NET Thermostat | `.151` | `ta_blnet` (benutzerdefinierte Integration) |
-| Samsung Klimagerät | `.125` | `samsung_ac_local` (benutzerdefinierte Integration) |
-| WiNET Ofen | `.126` | `winet` (Offline-Modus, keine Cloud) |
+| Gerät | Bestehende Integration |
+|-------|------------------------|
+| BL-NET Thermostat | `ta_blnet` (benutzerdefinierte Integration) |
+| Samsung Klimagerät | `samsung_ac_local` (benutzerdefinierte Integration) |
+| WiNET Ofen | `winet` (Offline-Modus, keine Cloud) |
 
 Diese Geräte werden vom openhome-climate-Treiber **nicht** angenommen:
 ohne Sub-Typ-Erkennung meldet `probe()` einfach `False` und es werden keine

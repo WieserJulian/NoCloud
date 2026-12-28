@@ -5,3 +5,15 @@ __pycache__/
 .pytest_cache/
 .opencode/
 opencode.jsonc
+
+# Real device inventory stays local — only inventory.example.yaml ships
+devices/inventory.yaml
+custom_components/openhome/devices/
+
+# Key material / secrets — never commit
+*.key
+*.pem
+*.p12
+.env
+*.env
+keys.yaml

@@ -257,7 +257,7 @@ class _DeadWriter:
         pass
 
 
-def _device(attrs: dict | None = None, ip: str = "192.168.1.12",
+def _device(attrs: dict | None = None, ip: str = "192.168.1.226",
             **kwargs) -> OpenHomeDevice:
     base = {
         "device_id": DEVICE_ID,
@@ -715,7 +715,7 @@ def test_dp_entities_bool_is_writable_switch():
     assert e.state is True
     assert e.writable is True
     assert e.attributes == {"dp": 1}
-    assert e.family == "tuya" and e.device_ip == "192.168.1.12"
+    assert e.family == "tuya" and e.device_ip == "192.168.1.226"
 
 
 def test_dp_entities_bool_via_dp_types():
@@ -789,9 +789,9 @@ def test_dp_entities_unit_override():
 
 
 def test_dp_entities_default_label_from_ip():
-    dev = OpenHomeDevice(ip="192.168.1.99", family="tuya", attrs={})
+    dev = OpenHomeDevice(ip="192.168.1.227", family="tuya", attrs={})
     ents = tv.dp_entities(dev, {"1": True})
-    assert ents[0].name == "Tuya 99 DP1"
+    assert ents[0].name == "Tuya 227 DP1"
 
 
 # --- command conversion ----------------------------------------------------------------
@@ -826,7 +826,7 @@ def test_convert_command_rejects_other_keys():
 
 
 def test_connection_requires_local_key():
-    dev = OpenHomeDevice(ip="192.168.1.29", family="tuya", attrs={})
+    dev = OpenHomeDevice(ip="192.168.1.228", family="tuya", attrs={})
     with pytest.raises(tv.TuyaError):
         tv.TuyaConnection(dev)
 
@@ -851,7 +851,7 @@ def test_connection_rejects_short_raw_key():
 def test_connection_device_id_aliases():
     for alias in ("device_id", "tuya_device_id", "gwId"):
         dev = OpenHomeDevice(
-            ip="192.168.1.12", family="tuya",
+            ip="192.168.1.226", family="tuya",
             attrs={alias: DEVICE_ID, "local_key": LOCAL_KEY},
         )
         conn = tv.TuyaConnection(dev)
@@ -867,14 +867,14 @@ async def test_probe_unreachable_returns_false(monkeypatch):
 
     monkeypatch.setattr(tv, "tcp_open", fail)
     drv = tv.TuyaDriver()
-    dev = OpenHomeDevice(ip="192.168.1.29", family="tuya", local=False)
+    dev = OpenHomeDevice(ip="192.168.1.228", family="tuya", local=False)
     assert await drv.probe(None, dev) is False  # must never raise
 
 
 async def test_probe_open_port(monkeypatch):
     monkeypatch.setattr(tv, "tcp_open", make_fake_open(FakeTuyaDevice()))
     drv = tv.TuyaDriver()
-    dev = OpenHomeDevice(ip="192.168.1.12", family="tuya", attrs={})
+    dev = OpenHomeDevice(ip="192.168.1.226", family="tuya", attrs={})
     assert await drv.probe(None, dev) is True
     assert dev.attrs["tuya_port"] == tv.TUYA_TCP_PORT == 6668
     assert dev.attrs["tuya_version"] == "3.3"
@@ -895,7 +895,7 @@ async def test_probe_keeps_existing_key(monkeypatch):
 
 async def test_update_without_key_returns_empty():
     drv = tv.TuyaDriver()
-    dev = OpenHomeDevice(ip="192.168.1.29", family="tuya", local=False)
+    dev = OpenHomeDevice(ip="192.168.1.228", family="tuya", local=False)
     assert await drv.async_update(dev) == []
 
 
@@ -1013,7 +1013,7 @@ async def test_command_invalid_key_raises():
 
 async def test_command_without_key_raises():
     drv = tv.TuyaDriver()
-    dev = OpenHomeDevice(ip="192.168.1.29", family="tuya", attrs={})
+    dev = OpenHomeDevice(ip="192.168.1.228", family="tuya", attrs={})
     with pytest.raises(tv.TuyaError):
         await drv.async_command(dev, "switch:1", True)
 

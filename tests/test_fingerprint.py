@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import ssl
+import time
 
 import pytest
 
@@ -109,7 +110,7 @@ async def test_banner_shelly_high(monkeypatch):
     monkeypatch.setattr(
         asyncio, "open_connection", make_connector({80: SHELLY_BANNER})
     )
-    result = await fingerprint_host("192.168.1.77", [80])
+    result = await fingerprint_host("192.168.1.177", [80])
     assert result.family_hint == "shelly"
     assert result.confidence == "high"
     assert result.evidence  # explains the match
@@ -201,11 +202,11 @@ async def test_request_is_read_only_get(monkeypatch):
         return FakeReader(SHELLY_BANNER), writer
 
     monkeypatch.setattr(asyncio, "open_connection", connect)
-    await fingerprint_host("192.168.1.9", [80])
+    await fingerprint_host("192.168.1.243", [80])
 
     sent = writers[80].written
     assert sent.startswith(b"GET / HTTP/1.1\r\n")
-    assert sent == GET_REQUEST.format(host="192.168.1.9").encode("ascii")
+    assert sent == GET_REQUEST.format(host="192.168.1.243").encode("ascii")
     assert writers[80].closed is True  # connection closed after the grab
 
 
@@ -265,12 +266,114 @@ async def test_read_is_bounded(monkeypatch):
 
 def test_fingerprint_result_to_dict_json_serializable():
     result = FingerprintResult("shelly", "high", ["banner matches 'shelly'"])
-    data = result.to_dict("192.168.1.1", [80, 443])
+    data = result.to_dict("192.168.1.178", [80, 443])
     assert data == {
-        "ip": "192.168.1.1",
+        "ip": "192.168.1.178",
         "ports": [80, 443],
         "family_hint": "shelly",
         "confidence": "high",
         "evidence": ["banner matches 'shelly'"],
     }
     json.dumps(data)  # must not raise
+
+
+# ---------------------------------------------------------------------------
+# header-preferred matching (ambiguous needles)
+# ---------------------------------------------------------------------------
+
+
+async def test_ambiguous_needle_in_body_is_ignored(monkeypatch):
+    """'apc'/'dsm'/'avm' in HTML/JS body text must not fake a family match."""
+    banner = (
+        b"HTTP/1.1 200 OK\r\n"
+        b"Content-Type: text/html\r\n"
+        b"\r\n"
+        b"<html><body><p>random page mentioning apc dsm avm somewhere</p></body></html>"
+    )
+    monkeypatch.setattr(
+        asyncio, "open_connection", make_connector({80: banner})
+    )
+    result = await fingerprint_host("10.0.0.30", [80])
+    assert result.family_hint is None
+    assert result.confidence == "low"
+
+
+async def test_ambiguous_needle_in_header_counts(monkeypatch):
+    banner = b"HTTP/1.1 200 OK\r\nServer: Synology DSM\r\n\r\n<html></html>"
+    monkeypatch.setattr(
+        asyncio, "open_connection", make_connector({80: banner})
+    )
+    result = await fingerprint_host("10.0.0.31", [80])
+    assert result.family_hint == "infra"
+    assert result.confidence == "high"
+
+
+async def test_banner_without_blank_line_is_all_headers(monkeypatch):
+    """Raw TCP banners (no HTTP blank line) are treated as headers entirely."""
+    monkeypatch.setattr(
+        asyncio, "open_connection", make_connector({80: b"apc ups responds"})
+    )
+    result = await fingerprint_host("10.0.0.32", [80])
+    assert result.family_hint == "infra"
+    assert result.confidence == "high"
+
+
+# ---------------------------------------------------------------------------
+# M2: hard per-host wall-clock deadline (covers hung drain/close)
+# ---------------------------------------------------------------------------
+
+
+async def test_hanging_drain_hits_deadline(monkeypatch):
+    """A host whose stream hangs past MAX_HOST_SECONDS must not stall the batch."""
+    monkeypatch.setattr(fingerprint, "MAX_HOST_SECONDS", 0.1)
+
+    class HangingWriter(FakeWriter):
+        async def drain(self):
+            await asyncio.sleep(30)  # broken TCP stack: drain never finishes
+
+    async def connect(ip, port, **kwargs):
+        return FakeReader(b""), HangingWriter()
+
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+    start = time.monotonic()
+    result = await fingerprint_host("10.0.0.40", [80])
+    elapsed = time.monotonic() - start
+
+    assert result.confidence == "low"
+    assert result.family_hint is None
+    assert any("deadline" in e for e in result.evidence)
+    assert elapsed < 2.0  # bounded by the deadline, not the 30s hang
+
+
+async def test_deadline_is_max_host_seconds_for_default_timeout(monkeypatch):
+    captured = {}
+    real_wait_for = asyncio.wait_for
+
+    async def spy(aw, delay, *args, **kwargs):
+        captured.setdefault("delay", delay)  # first call = outer deadline
+        return await real_wait_for(aw, delay, *args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "wait_for", spy)
+    monkeypatch.setattr(
+        asyncio, "open_connection", make_connector({80: SHELLY_BANNER})
+    )
+    result = await fingerprint_host("10.0.0.41", [80])
+    assert captured["delay"] == fingerprint.MAX_HOST_SECONDS
+    assert result.family_hint == "shelly"
+
+
+async def test_deadline_scales_with_explicit_timeout(monkeypatch):
+    captured = {}
+    real_wait_for = asyncio.wait_for
+
+    async def spy(aw, delay, *args, **kwargs):
+        captured.setdefault("delay", delay)  # first call = outer deadline
+        return await real_wait_for(aw, delay, *args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "wait_for", spy)
+    monkeypatch.setattr(
+        asyncio, "open_connection", make_connector({80: SHELLY_BANNER})
+    )
+    result = await fingerprint_host("10.0.0.42", [80], timeout=5.0)
+    assert captured["delay"] == 11.0  # 2 * timeout + 1
+    assert result.family_hint == "shelly"

@@ -4,8 +4,11 @@ The engine runs one cycle every ``scan_interval`` seconds:
 
 1. **Discovery** (optional): TCP-probe the configured subnet, update the
    ``online``/``discovered`` flags of every registered device, and
-   fingerprint *unknown* hosts with open ports (read-only banner grab) so
-   the user can adopt or reject them (``pending_adoptions``).
+   fingerprint *unknown* hosts with open ports (read-only banner grab).
+   High-confidence results for locally controllable families are adopted
+   automatically when ``auto_adopt`` is on (collected in ``auto_adopted``
+   for batched persistence by the hub); everything else becomes a pending
+   candidate (``pending_adoptions``) the user can adopt or reject.
 2. **Polling**: for every enabled family, call ``driver.async_update(device)``
    and merge the returned entities into the store. Entities are mutated
    *in place* so Home Assistant entity wrappers keep valid references.
@@ -23,7 +26,8 @@ import logging
 import time
 from typing import Callable
 
-from .adoption import merge_rejected
+from .adoption import apply_adoptions, auto_adoptable, build_adopted_device, merge_rejected
+from .const import AUTO_ADOPT_FAMILIES
 from .discovery import ports_for_families, scan_subnet
 from .drivers import get_driver
 from .fingerprint import DEFAULT_TIMEOUT as FINGERPRINT_TIMEOUT
@@ -59,6 +63,7 @@ class HubEngine:
         rejected_ips: list[str] | None = None,
         scan_timeout: float = 1.0,
         drivers: dict | None = None,
+        auto_adopt: bool = False,
         on_update: Listener | None = None,
     ) -> None:
         self.registry = registry
@@ -67,6 +72,8 @@ class HubEngine:
         self.subnet = subnet
         self.discovery_enabled = discovery_enabled
         self.scan_timeout = scan_timeout
+        #: adopt high-confidence fingerprints of local families automatically
+        self.auto_adopt = bool(auto_adopt)
         self._injected_drivers = drivers or {}
         self._resolved_drivers: dict[str, object] = {}
         self._on_update = on_update
@@ -85,6 +92,11 @@ class HubEngine:
         #: adoption/rejection (persists in memory; each ip is fingerprinted
         #: at most once per session)
         self.pending_adoptions: dict[str, dict] = {}
+        #: device dicts auto-adopted since the last ``take_auto_adoptions()``
+        #: (drained + persisted by the hub in one batch per cycle)
+        self.auto_adopted: list[dict] = []
+        #: IPs currently being fingerprinted (never probed twice concurrently)
+        self._fingerprinting: set[str] = set()
 
         self.last_changed: bool = False
         self.last_scan: float = 0.0
@@ -192,10 +204,16 @@ class HubEngine:
         """Banner-fingerprint unknown hosts concurrently; store candidates.
 
         Each IP is fingerprinted at most once per session (the pending set
-        persists in memory). Never raises. Returns ``True`` when new
-        candidates were added.
+        persists in memory; in-flight IPs are tracked so overlapping cycles
+        never probe the same host twice). High-confidence results are adopted
+        automatically when ``auto_adopt`` is on. Never raises. Returns
+        ``True`` when the registry or candidate list changed.
         """
-        targets = [ip for ip in unknown if ip not in self.pending_adoptions]
+        targets = [
+            ip
+            for ip in unknown
+            if ip not in self.pending_adoptions and ip not in self._fingerprinting
+        ]
         if not targets:
             return False
 
@@ -214,26 +232,82 @@ class HubEngine:
                     result = FingerprintResult()
                 return ip, result
 
-        results = await asyncio.gather(*(work(ip) for ip in targets))
-        for ip, result in results:
-            self.pending_adoptions[ip] = result.to_dict(ip, unknown[ip])
+        # mark in-flight BEFORE gathering so a concurrent cycle skips them
+        self._fingerprinting.update(targets)
+        try:
+            results = await asyncio.gather(*(work(ip) for ip in targets))
+        finally:
+            self._fingerprinting.difference_update(targets)
 
-        # keep the log line bounded on large subnets (count stays exact)
-        shown = sorted(targets)[:MAX_LOGGED_CANDIDATES]
+        auto_adopted = 0
+        for ip, result in results:
+            if self._auto_adopt_host(ip, result, unknown[ip]):
+                auto_adopted += 1
+            else:
+                self.pending_adoptions[ip] = result.to_dict(ip, unknown[ip])
+
+        # keep the log line bounded on large subnets (count stays exact);
+        # auto-adopted IPs are no longer pending, so only list pending ones
+        candidate_ips = [ip for ip in targets if ip in self.pending_adoptions]
+        shown = sorted(candidate_ips)[:MAX_LOGGED_CANDIDATES]
         candidates = ", ".join(
             f"{ip} ({self.pending_adoptions[ip]['family_hint'] or 'no hint'})"
             for ip in shown
         )
-        if len(targets) > len(shown):
-            candidates += f", ... (+{len(targets) - len(shown)} more)"
+        if len(candidate_ips) > len(shown):
+            candidates += f", ... (+{len(candidate_ips) - len(shown)} more)"
         _LOGGER.info(
-            "Discovery: %d unknown host(s) with open ports, candidates: %s",
+            "Discovery: %d unknown host(s) with open ports "
+            "(%d auto-adopted), candidates: %s",
             len(targets),
-            candidates,
+            auto_adopted,
+            candidates or "(none)",
+        )
+        return True
+
+    def _auto_adopt_host(
+        self, ip: str, result: FingerprintResult, open_ports: list[int]
+    ) -> bool:
+        """Apply the auto-adoption policy; return ``True`` when adopted.
+
+        Only ``high``-confidence hints for locally controllable families are
+        adopted (see :func:`adoption.auto_adoptable`); ignored/rejected IPs
+        and already-registered hosts are never touched. Adopted devices are
+        collected in :attr:`auto_adopted` for batched persistence.
+        """
+        if not self.auto_adopt:
+            return False
+        if not auto_adoptable(result.family_hint, result.confidence):
+            return False
+        if self.registry.get(ip) is not None or ip in self.excluded_ips:
+            return False
+        device = build_adopted_device(
+            ip,
+            result.family_hint,
+            ports=list(open_ports),
+            hint=result.to_dict(ip, open_ports),
+            known_families=AUTO_ADOPT_FAMILIES,
+        )
+        if not apply_adoptions(self.registry, [device]):
+            return False  # registry rejected it (defensive: ignored IP slipped through)
+        self.auto_adopted.append(device)
+        # log IP/family only - evidence/attrs may contain device details
+        _LOGGER.info(
+            "%s as %s (auto-adopted, high confidence)", ip, result.family_hint
         )
         return True
 
     # -- adoption ------------------------------------------------------------
+
+    def take_auto_adoptions(self) -> list[dict]:
+        """Drain and return the auto-adopted device dicts (persistence batch).
+
+        The hub calls this after every changed cycle and persists the batch
+        in ONE ``async_update_entry`` per discovery cycle.
+        """
+        batch = self.auto_adopted
+        self.auto_adopted = []
+        return batch
 
     def clear_pending(self, ip: str) -> dict | None:
         """Remove *ip* from the pending-adoption list (adoption service)."""

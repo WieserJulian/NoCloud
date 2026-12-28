@@ -298,8 +298,8 @@ class EnergyDriver(BaseDriver):
         data = await self._get_json(device.ip, FRONIUS_HEARTBEAT_PATH)
         if isinstance(data, dict) and data.get("Success"):
             return True
-        # Older firmware (audit host .158) lacks /api/heartbeat; the
-        # powerflow endpoint doubles as the reachability check.
+        # Older firmware lacks /api/heartbeat; the powerflow endpoint
+        # doubles as the reachability check.
         data = await self._get_json(device.ip, FRONIUS_POWERFLOW_PATH)
         if not isinstance(data, dict):
             return False

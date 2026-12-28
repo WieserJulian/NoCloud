@@ -6,23 +6,12 @@ OpenHome steuert alle Shelly-Geräte **vollständig lokal** über die HTTP-API
 auf Port 80 — keine Shelly-Cloud, kein Internetzugriff nötig. Die
 Shelly-Cloud ist auf allen Geräten nur *optional* (laut Netzwerk-Audit).
 
-## Geräteliste (laut Netzwerk-Audit, Subnetz 192.168.1.0/24)
+## Gerätebestand (laut Netzwerk-Audit, Subnetz 192.168.1.0/24)
 
-| IP | Modell | MAC | Firmware | Generation | Anmerkung |
-|----|--------|-----|----------|------------|-----------|
-| 192.168.1.165 | Shelly Pro 4PM | `2c:bc:bb:b1:54:ec` | 2.2.2 | Gen3 | Energiezähler, 4 Kanäle |
-| 192.168.1.166 | Shelly Plus 1PM | `fc:e8:c0:fc:eb:18` | 1.7.6 | Gen2 | u. a. PV-Überschussregelung |
-| 192.168.1.167 | Shelly Plus 1PM | `1c:69:20:07:d3:f0` | 1.7.6 | Gen2 | |
-| 192.168.1.168 | Shelly Plus 1PM | `78:ee:4c:d0:b8:a8` | 1.7.6 | Gen2 | |
-| 192.168.1.169 | Shelly Plus 1PM | `78:ee:4c:c4:d4:a8` | 1.7.6 | Gen2 | |
-| 192.168.1.170 | Shelly Plus 1PM | `78:ee:4c:c7:20:dc` | 1.7.6 | Gen2 | |
-| 192.168.1.171 | Shelly Plus 1PM | `34:5f:45:20:a0:68` | 1.7.6 | Gen2 | |
-| 192.168.1.172 | Shelly Plus 1PM | `78:ee:4c:c6:a9:74` | 1.7.6 | Gen2 | |
-| 192.168.1.173 | Shelly Plus 1PM | `78:ee:4c:c9:45:14` | 1.7.6 | Gen2 | |
-| 192.168.1.174 | Shelly 1 Mini G3 | `48:f6:ee:88:d4:a8` | 2.2.2 | Gen3 | RPC mit Auth möglich |
-| 192.168.1.176 | Shelly 1 Mini G3 | `48:f6:ee:87:d7:c8` | 2.2.2 | Gen3 | RPC mit Auth möglich |
-
-Insgesamt **11 Geräte**: 1× Pro 4PM, 8× Plus 1PM, 2× Shelly 1 Mini G3.
+Insgesamt **11 Geräte**: 1× Shelly Pro 4PM (Energiezähler, 4 Kanäle),
+8× Shelly Plus 1PM (u. a. für PV-Überschussregelung im Einsatz) und
+2× Shelly 1 Mini G3. Firmware-Stände im Audit: 1.7.6 (Gen2) bzw. 2.2.2
+(Gen3 — dort ist RPC mit Auth möglich).
 
 ## Protokoll
 
@@ -141,6 +130,6 @@ Offline, ohne echten Netzwerkzugriff (der gesamte HTTP-Vorlauf ist in
 `ShellyDriver._request_json` gebündelt und wird in den Tests gemockt):
 
 ```bash
-cd /home/wiju/dev/HomeAssistant/openhome
+cd openhome
 python3 -m pytest tests/test_shelly.py -q
 ```

@@ -10,10 +10,12 @@ from homeassistant.data_entry_flow import FlowResult
 import homeassistant.helpers.config_validation as cv
 
 from .const import (
+    CONF_AUTO_ADOPT,
     CONF_ENABLED_FAMILIES,
     CONF_IGNORED_IPS,
     CONF_SCAN_INTERVAL,
     CONF_SUBNET,
+    DEFAULT_AUTO_ADOPT,
     DEFAULT_IGNORED_IPS,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SUBNET,
@@ -52,6 +54,10 @@ def _user_schema(defaults: dict | None = None) -> vol.Schema:
                 CONF_IGNORED_IPS,
                 default=defaults.get(CONF_IGNORED_IPS, DEFAULT_IGNORED_IPS),
             ): cv.string,
+            vol.Optional(
+                CONF_AUTO_ADOPT,
+                default=defaults.get(CONF_AUTO_ADOPT, DEFAULT_AUTO_ADOPT),
+            ): cv.boolean,
         }
     )
 

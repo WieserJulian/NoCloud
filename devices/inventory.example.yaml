@@ -1,0 +1,124 @@
+# openhome device inventory — EXAMPLE FILE with FICTIONAL devices.
+#
+# The integration does NOT require an inventory file: on setup it scans the
+# configured subnet, discovers devices via fingerprinting and adopts them
+# (see docs/ENTDECKUNG.md — German). This example documents the YAML schema
+# and can serve as a starting point for a hand-curated inventory:
+#
+#   cp devices/inventory.example.yaml devices/inventory.yaml
+#   # then edit devices/inventory.yaml with your real devices
+#
+# Schema: custom_components/openhome/models.py::OpenHomeDevice
+# Tests:  tests/test_inventory.py validates THIS file (CI-safe, no real data).
+meta:
+  generated_by: hand-written example
+  source: none (all devices are fictional)
+  subnet: 192.168.1.0/24
+  device_count: 9
+devices:
+- ip: 192.168.1.201
+  mac: 02:00:00:00:00:01
+  family: shelly
+  model: Shelly Plus 1PM (Beispiel)
+  name: Beispiel Steckdose
+  area: Wohnzimmer
+  ports:
+  - 80
+  - 443
+  local: true
+  cloud_only_reason: ''
+  notes: ''
+- ip: 192.168.1.202
+  mac: 02:00:00:00:00:02
+  family: meross
+  model: Meross Smart Plug (Beispiel)
+  name: Beispiel Steckdose Keller
+  area: Keller
+  ports:
+  - 1883
+  - 80
+  local: true
+  cloud_only_reason: ''
+  notes: Lokale Ansteuerung erst nach einmaliger Schluessel-Extraktion moeglich.
+- ip: 192.168.1.203
+  mac: 02:00:00:00:00:03
+  family: tuya
+  model: Tuya LED-Strip (Beispiel)
+  name: Beispiel Stehlampe
+  area: Wohnzimmer
+  ports:
+  - 6668
+  local: true
+  cloud_only_reason: ''
+  notes: ''
+- ip: 192.168.1.204
+  mac: 02:00:00:00:00:04
+  family: tuya
+  model: Tuya MCU (aeltere Firmware, Beispiel)
+  name: Beispiel Sensor
+  area: Dachgeschoss
+  ports: []
+  local: false
+  cloud_only_reason: Aeltere Firmware ohne Port 6668 - nur Cloud verfuegbar.
+  notes: ''
+- ip: 192.168.1.205
+  mac: 02:00:00:00:00:05
+  family: camera
+  model: IP-Kamera RTSP (Beispiel)
+  name: Beispiel Kamera Einfahrt
+  area: Einfahrt
+  ports:
+  - 554
+  - 80
+  local: true
+  cloud_only_reason: ''
+  notes: ''
+- ip: 192.168.1.206
+  mac: 02:00:00:00:00:06
+  family: energy
+  model: Fronius Wechselrichter (Beispiel)
+  name: Beispiel Wechselrichter
+  area: Dach
+  ports:
+  - 80
+  - 443
+  - 502
+  local: true
+  cloud_only_reason: ''
+  notes: ''
+- ip: 192.168.1.207
+  mac: 02:00:00:00:00:07
+  family: infra
+  model: NAS (Beispiel)
+  name: Beispiel NAS
+  area: Keller
+  ports:
+  - 23
+  - 80
+  - 443
+  - 5000
+  local: true
+  cloud_only_reason: ''
+  notes: ''
+- ip: 192.168.1.208
+  mac: 02:00:00:00:00:08
+  family: echo
+  model: Amazon Echo (Beispiel)
+  name: Beispiel Echo
+  area: Schlafzimmer
+  ports:
+  - 8888
+  local: false
+  cloud_only_reason: Alexa-Cloud zwingend; Mikrofon-Geraet.
+  notes: ''
+- ip: 192.168.1.209
+  mac: 02:00:00:00:00:09
+  family: unknown_esp
+  model: ESP-Geraet (Beispiel)
+  name: Unbekanntes Geraet
+  area: ''
+  ports:
+  - 80
+  local: false
+  cloud_only_reason: Identitaet unklar.
+  notes: ''

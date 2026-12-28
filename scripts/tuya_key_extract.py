@@ -10,8 +10,8 @@ requires two per-device secrets that are NOT advertised on the LAN:
 * ``local_key``  — 16 char AES key
 
 Both come from your Tuya cloud account (the account used in the Smart
-Life / Tuya app — for this household: the account behind
-``fjwieser@aon.at``; an API access is required, see below).
+Life / Tuya app — ``your-account@example.com``; an API access is
+required, see below).
 
 Two routes
 ----------

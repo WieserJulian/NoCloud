@@ -32,8 +32,8 @@ def driver() -> MerossDriver:
 @pytest.fixture()
 def device() -> OpenHomeDevice:
     return OpenHomeDevice(
-        ip="192.168.1.100",
-        mac="48:e1:e9:83:97:11",
+        ip="192.168.1.220",
+        mac="02:00:00:00:00:22",
         family="meross",
         model="Meross Smart Plug (MSS310)",
         name="Buecherregal",
@@ -50,7 +50,7 @@ def _message(payload: dict, method: str = "getack") -> dict:
             "messageid": "a" * 32,
             "payloadVersion": 1,
             "method": method,
-            "from": "48:e1:e9:83:97:11",
+            "from": "02:00:00:00:00:22",
             "timestamp": 1700000000,
         },
         "payload": payload,
@@ -94,7 +94,7 @@ def test_driver_registered_in_registry():
 
 
 def test_device_id_from_mac(device, driver):
-    assert driver._device_id(device) == "48e1e9839711"
+    assert driver._device_id(device) == "020000000022"
 
 
 def test_device_id_explicit_attr_wins(device, driver):
@@ -104,17 +104,17 @@ def test_device_id_explicit_attr_wins(device, driver):
 
 def test_device_id_fallback_to_ip(device, driver):
     device.mac = ""
-    assert driver._device_id(device) == "1921681100"
+    assert driver._device_id(device) == "1921681220"
 
 
 def test_client_id_is_mac_based(device, driver):
-    assert "48e1e9839711" in driver._client_id(device)
+    assert "020000000022" in driver._client_id(device)
 
 
 def test_topics_default(device, driver):
     assert driver._topics(device) == {
-        "control": "appliance/48e1e9839711.control",
-        "state": "appliance/48e1e9839711.state",
+        "control": "appliance/020000000022.control",
+        "state": "appliance/020000000022.state",
     }
 
 
@@ -233,7 +233,7 @@ class _FakeMqttV2(_FakeMqttV1):
 
 def test_new_mqtt_client_v1(device, driver):
     client = driver._new_mqtt_client(_FakeMqttV1, device)
-    assert client.kwargs["client_id"] == "48e1e9839711"
+    assert client.kwargs["client_id"] == "020000000022"
     assert client.kwargs["protocol"] == "3.1.1"
     assert client.auth == ("TESTKEY-not-a-real-key", "TESTKEY-not-a-real-key")
 
@@ -241,7 +241,7 @@ def test_new_mqtt_client_v1(device, driver):
 def test_new_mqtt_client_v2(device, driver):
     client = driver._new_mqtt_client(_FakeMqttV2, device)
     assert client.args == ("CLIENT_V2",)
-    assert client.kwargs["client_id"] == "48e1e9839711"
+    assert client.kwargs["client_id"] == "020000000022"
     assert client.auth is not None
 
 
@@ -279,8 +279,8 @@ def test_tcp_probe_open(monkeypatch):
     monkeypatch.setattr(
         meross_mod.socket, "create_connection", fake_connect
     )
-    assert MerossDriver._tcp_probe("192.168.1.100", 1883, timeout=0.5) is True
-    assert calls == [(("192.168.1.100", 1883), 0.5)]
+    assert MerossDriver._tcp_probe("192.168.1.220", 1883, timeout=0.5) is True
+    assert calls == [(("192.168.1.220", 1883), 0.5)]
 
 
 @pytest.mark.parametrize(
@@ -294,7 +294,7 @@ def test_tcp_probe_errors_return_false(monkeypatch, err):
     monkeypatch.setattr(
         meross_mod.socket, "create_connection", fake_connect
     )
-    assert MerossDriver._tcp_probe("192.168.1.100", 1883) is False
+    assert MerossDriver._tcp_probe("192.168.1.220", 1883) is False
 
 
 def test_probe_reachable_enriches_attrs(device, driver, monkeypatch):
@@ -360,8 +360,8 @@ def test_update_switch_entity(device, driver, monkeypatch):
     assert switch.state is True
     assert switch.writable is True
     assert switch.family == "meross"
-    assert switch.device_ip == "192.168.1.100"
-    assert switch.unique_id == "meross-100-switch:0"
+    assert switch.device_ip == "192.168.1.220"
+    assert switch.unique_id == "meross-220-switch:0"
     assert switch.name == "Buecherregal Switch"
     assert device.online is True
 
@@ -427,7 +427,7 @@ def test_update_meter_sensors(device, driver, monkeypatch):
         assert entity.device_class == device_class
         assert entity.state_class == state_class
         assert entity.writable is False
-        assert entity.unique_id == f"meross-100-{key}"
+        assert entity.unique_id == f"meross-220-{key}"
 
 
 def test_update_meter_other_channel(device, driver, monkeypatch):

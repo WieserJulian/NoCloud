@@ -63,7 +63,7 @@ from custom_components.openhome.models import EntityType, OpenHomeDevice
 # --------------------------------------------------------------------------
 # helpers
 # --------------------------------------------------------------------------
-def _device(ip: str = "192.168.1.7", **kwargs) -> OpenHomeDevice:
+def _device(ip: str = "192.168.1.211", **kwargs) -> OpenHomeDevice:
     kwargs.setdefault("family", "infra")
     # ``vendor`` is not a dataclass field; the driver reads it from attrs.
     vendor = kwargs.pop("vendor", None)
@@ -290,10 +290,10 @@ class TestUnifiParsers:
     PAYLOAD = {
         "data": [
             {
-                "mac": "1C:6A:1B:70:11:BE",
+                "mac": "02:00:00:00:00:21",
                 "name": "TestAP",
                 "model": "U6-Lite",
-                "ip": "192.168.1.238",
+                "ip": "192.168.1.212",
                 "state": 1,
                 "uptime": 259200,
             },
@@ -304,7 +304,7 @@ class TestUnifiParsers:
     def test_parse_data_wrapped(self):
         devices = parse_unifi_devices(self.PAYLOAD)
         assert len(devices) == 2
-        assert devices[0]["mac"] == "1c6a1b7011be"
+        assert devices[0]["mac"] == "020000000021"
         assert devices[0]["online"] is True
         assert devices[0]["uptime"] == 259200.0
         assert devices[1]["online"] is False
@@ -356,24 +356,24 @@ class TestDetectSubtype:
         assert detect_subtype(dev) == SUB_SYNOLOGY
 
     def test_unifi_by_vendor(self):
-        dev = _device(ip="192.168.1.238", vendor="Ubiquiti Inc", model="UniFi AP")
+        dev = _device(ip="192.168.1.212", vendor="Ubiquiti Inc", model="UniFi AP")
         assert detect_subtype(dev) == SUB_UNIFI
 
     def test_apc_by_model(self):
-        dev = _device(ip="192.168.1.230", model="APC USV (UPS)")
+        dev = _device(ip="192.168.1.214", model="APC USV (UPS)")
         assert detect_subtype(dev) == SUB_APC
 
     def test_tplink_by_vendor(self):
-        dev = _device(ip="192.168.1.250", vendor="TP-LINK TECHNOLOGIES CO.,LTD.")
+        dev = _device(ip="192.168.1.215", vendor="TP-LINK TECHNOLOGIES CO.,LTD.")
         assert detect_subtype(dev) == SUB_TPLINK
 
     def test_fritzbox_by_port(self):
-        dev = _device(ip="192.168.1.254", ports=[80, 443, 49000, 49443])
+        dev = _device(ip="192.168.1.218", ports=[80, 443, 49000, 49443])
         assert detect_subtype(dev) == SUB_FRITZBOX
 
     def test_blnet_rejected_marker(self):
         dev = _device(
-            ip="192.168.1.151",
+            ip="192.168.1.219",
             model="BL-NET Bootloader (Technische Alternative, UVR1611-CAN)",
         )
         assert detect_subtype(dev) == SUB_BLNET
@@ -411,7 +411,7 @@ class TestDriverContract:
     def test_probe_blnet_returns_false_with_note(self):
         driver = InfraDriver()
         dev = _device(
-            ip="192.168.1.151",
+            ip="192.168.1.219",
             model="BL-NET Bootloader (Technische Alternative, UVR1611-CAN)",
         )
         assert _run(driver.probe(None, dev)) is False
@@ -463,7 +463,7 @@ class TestDriverContract:
 
         monkeypatch.setattr(infra, "tcp_reachable", reachable)
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.238", vendor="Ubiquiti Inc", ports=[22])
+        dev = _device(ip="192.168.1.212", vendor="Ubiquiti Inc", ports=[22])
         entities = _run(driver.async_update(dev))
         assert len(entities) == 1
         assert entities[0].key == KEY_STATUS
@@ -477,28 +477,28 @@ class TestDriverContract:
 
         monkeypatch.setattr(infra, "tcp_reachable", unreachable)
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.242", vendor="Ubiquiti Inc", ports=[])
+        dev = _device(ip="192.168.1.213", vendor="Ubiquiti Inc", ports=[])
         assert _run(driver.async_update(dev)) == []
 
 
 class TestUnifiControllerMode:
     def _device(self):
         return _device(
-            ip="192.168.1.238",
-            mac="1c:6a:1b:70:11:be",
+            ip="192.168.1.212",
+            mac="02:00:00:00:00:21",
             vendor="Ubiquiti Inc",
             model="UniFi AP",
-            attrs={"unifi_token": "tok", "unifi_controller": "192.168.1.10"},
+            attrs={"unifi_token": "tok", "unifi_controller": "192.168.1.249"},
         )
 
     def test_controller_stats(self, monkeypatch):
         payload = {
             "data": [
                 {
-                    "mac": "1C:6A:1B:70:11:BE",
+                    "mac": "02:00:00:00:00:21",
                     "name": "TestAP",
                     "model": "U6-Lite",
-                    "ip": "192.168.1.238",
+                    "ip": "192.168.1.212",
                     "state": 1,
                     "uptime": 259200,
                 }
@@ -506,7 +506,7 @@ class TestUnifiControllerMode:
         }
 
         async def fake_get_json(url, **kwargs):
-            assert "192.168.1.10" in url
+            assert "192.168.1.249" in url
             assert kwargs.get("headers", {}).get("X-Unifi-Token") == "tok"
             return payload
 
@@ -568,7 +568,7 @@ class TestTplinkDriver:
             {"system": self.SYSINFO, "emeter": self.EMETER},
         )
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.250", vendor="TP-LINK TECHNOLOGIES", ports=[9999])
+        dev = _device(ip="192.168.1.215", vendor="TP-LINK TECHNOLOGIES", ports=[9999])
 
         assert _run(driver.probe(None, dev)) is True
         assert dev.model == "HS110"
@@ -587,14 +587,14 @@ class TestTplinkDriver:
     def test_hs100_without_emeter(self, monkeypatch):
         self._fake_udp(monkeypatch, {"system": self.SYSINFO, "emeter": None})
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.251", vendor="TP-LINK", ports=[9999])
+        dev = _device(ip="192.168.1.216", vendor="TP-LINK", ports=[9999])
         entities = _run(driver.async_update(dev))
         assert {e.key for e in entities} == {KEY_PLUG}
 
     def test_update_without_reply(self, monkeypatch):
         self._fake_udp(monkeypatch, {})
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.253", vendor="TP-LINK", ports=[9999])
+        dev = _device(ip="192.168.1.217", vendor="TP-LINK", ports=[9999])
         assert _run(driver.async_update(dev)) == []
         assert _run(driver.probe(None, dev)) is False
 
@@ -608,7 +608,7 @@ class TestTplinkDriver:
 
         monkeypatch.setattr(infra, "udp_exchange", fake_udp_exchange)
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.250", vendor="TP-LINK", ports=[9999])
+        dev = _device(ip="192.168.1.215", vendor="TP-LINK", ports=[9999])
         _run(driver.async_command(dev, KEY_PLUG, False))
         assert sent == [{"system": {"set_relay_state": {"state": 0}}}]
 
@@ -618,7 +618,7 @@ class TestTplinkDriver:
 
         monkeypatch.setattr(infra, "udp_exchange", silent)
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.250", vendor="TP-LINK", ports=[9999])
+        dev = _device(ip="192.168.1.215", vendor="TP-LINK", ports=[9999])
         with pytest.raises(RuntimeError):
             _run(driver.async_command(dev, KEY_PLUG, True))
 
@@ -630,7 +630,7 @@ class TestApcDriver:
 
         monkeypatch.setattr(infra, "http_request", fake_http)
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.230", model="APC USV (UPS)", ports=[443])
+        dev = _device(ip="192.168.1.214", model="APC USV (UPS)", ports=[443])
         entities = _run(driver.async_update(dev))
         by_key = {e.key: e for e in entities}
         assert by_key[KEY_BATTERY].state == 87.0
@@ -645,7 +645,7 @@ class TestApcDriver:
 
         monkeypatch.setattr(infra, "http_request", fake_http)
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.230", model="APC USV (UPS)")
+        dev = _device(ip="192.168.1.214", model="APC USV (UPS)")
         assert _run(driver.async_update(dev)) == []
 
     def test_probe_via_tcp_fallback(self, monkeypatch):
@@ -658,7 +658,7 @@ class TestApcDriver:
         monkeypatch.setattr(infra, "http_request", fake_http)
         monkeypatch.setattr(infra, "tcp_reachable", reachable)
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.230", model="APC USV (UPS)", ports=[443])
+        dev = _device(ip="192.168.1.214", model="APC USV (UPS)", ports=[443])
         assert _run(driver.probe(None, dev)) is True
         assert dev.attrs.get("apc_http") is False
 
@@ -676,7 +676,7 @@ class TestFritzDriver:
         monkeypatch.setattr(infra, "http_request", fake_http)
         monkeypatch.setattr(infra, "tcp_reachable", reachable)
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.254", model="FRITZ!Box 4040", ports=[49000])
+        dev = _device(ip="192.168.1.218", model="FRITZ!Box 4040", ports=[49000])
         entities = _run(driver.async_update(dev))
         by_key = {e.key: e for e in entities}
         assert by_key[KEY_WAN_IP].state == "91.1.2.3"
@@ -693,7 +693,7 @@ class TestFritzDriver:
         monkeypatch.setattr(infra, "http_request", fake_http)
         monkeypatch.setattr(infra, "tcp_reachable", reachable)
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.254", model="FRITZ!Box 4040")
+        dev = _device(ip="192.168.1.218", model="FRITZ!Box 4040")
         entities = _run(driver.async_update(dev))
         by_key = {e.key: e for e in entities}
         assert KEY_WAN_IP not in by_key
@@ -714,7 +714,7 @@ class TestFritzDriver:
         monkeypatch.setattr(infra, "http_request", fake_http)
         monkeypatch.setattr(infra, "tcp_reachable", reachable)
         driver = InfraDriver()
-        dev = _device(ip="192.168.1.254", vendor="AVM", ports=[49000])
+        dev = _device(ip="192.168.1.218", vendor="AVM", ports=[49000])
         assert _run(driver.probe(None, dev)) is True
 
 
@@ -767,8 +767,8 @@ class TestSynologyDriver:
 
     def _device(self):
         return _device(
-            ip="192.168.1.7",
-            name="FJW-NAS",
+            ip="192.168.1.211",
+            name="Beispiel NAS",
             vendor="Synology Incorporated",
             ports=[5000, 5001],
             attrs={"dsm_user": "hubuser", "dsm_pass": "hubpass"},
@@ -784,7 +784,7 @@ class TestSynologyDriver:
         driver = InfraDriver()
         dev = self._device()
         assert _run(driver.probe(None, dev)) is True
-        assert dev.attrs["dsm_base"] == "http://192.168.1.7:5000"
+        assert dev.attrs["dsm_base"] == "http://192.168.1.211:5000"
 
     def test_update_full_metrics(self, monkeypatch):
         state = {"logins": 0, "info_calls": 0}

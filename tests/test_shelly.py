@@ -31,7 +31,7 @@ from custom_components.openhome.drivers.shelly import (
 from custom_components.openhome.models import EntityType, OpenHomeDevice
 
 
-def make_device(ip: str = "192.168.1.166", name: str = "Test Shelly",
+def make_device(ip: str = "192.168.1.222", name: str = "Test Shelly",
                 model: str = "Shelly Plus1PM", **attrs) -> OpenHomeDevice:
     """Build a test device (a Shelly Plus 1PM-like inventory entry)."""
     return OpenHomeDevice(
@@ -126,14 +126,14 @@ def install_fake_aiohttp(monkeypatch, status=200, body=None, raise_exc=None):
 
 def test_build_url():
     driver = ShellyDriver()
-    device = make_device(ip="192.168.1.165")
+    device = make_device(ip="192.168.1.221")
     assert (
         driver._build_url(device, "rpc/Shelly.GetStatus")
-        == "http://192.168.1.165:80/rpc/Shelly.GetStatus"
+        == "http://192.168.1.221:80/rpc/Shelly.GetStatus"
     )
     assert (
         driver._build_url(device, "/status")
-        == "http://192.168.1.165:80/status"
+        == "http://192.168.1.221:80/status"
     )
 
 
@@ -192,7 +192,7 @@ def test_request_json_get(monkeypatch):
     assert result == {"switch:0": {"output": True}}
     assert calls[0]["method"] == "GET"
     assert calls[0]["url"] == (
-        "http://192.168.1.166:80/rpc/Shelly.GetStatus"
+        "http://192.168.1.222:80/rpc/Shelly.GetStatus"
     )
     assert calls[0]["auth"] is None
 
@@ -257,8 +257,8 @@ def test_request_json_missing_aiohttp(monkeypatch):
 def test_probe_enriches_device_info():
     driver = ShellyDriver()
     fake = FakeHttp({
-        "id": "shellyplus1pm-fce8c0fceeb18",
-        "mac": "fc:e8:c0:fc:eb:18",
+        "id": "shellyplus1pm-020000000023",
+        "mac": "02:00:00:00:00:23",
         "fw_id": "20240101-120000/v1.7.6",
         "model": "SNSW-001P16EU",
         "gen": 2,
@@ -274,9 +274,9 @@ def test_probe_enriches_device_info():
         assert shelly["rpc"] is True
         assert shelly["model_hw"] == "SNSW-001P16EU"
         assert shelly["fw"] == "20240101-120000/v1.7.6"
-        assert shelly["mac"] == "fc:e8:c0:fc:eb:18"
+        assert shelly["mac"] == "02:00:00:00:00:23"
         assert shelly["gen"] == 2
-        assert device.mac == "fc:e8:c0:fc:eb:18"
+        assert device.mac == "02:00:00:00:00:23"
         assert device.name == "Shelly Plus1PM"
         assert len(fake.calls) == 1
         assert fake.calls[0]["path"] == "rpc/Shelly.GetDeviceInfo"
@@ -390,7 +390,7 @@ def test_update_plus1pm():
     assert sw.entity_type is EntityType.SWITCH
     assert sw.state is True
     assert sw.writable is True
-    assert sw.device_ip == "192.168.1.166"
+    assert sw.device_ip == "192.168.1.222"
     assert sw.family == "shelly"
 
     assert by_key["power:0"].state == 43.2
@@ -427,7 +427,7 @@ def test_update_pro4pm_four_channels():
     result: list = []
 
     async def main():
-        result.extend(await driver.async_update(make_device(ip="192.168.1.165")))
+        result.extend(await driver.async_update(make_device(ip="192.168.1.221")))
 
     asyncio.run(main())
     by_key = {e.key: e for e in result}

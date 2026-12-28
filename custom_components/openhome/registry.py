@@ -9,6 +9,7 @@ plain pytest (see ``tests/test_registry.py``).
 """
 from __future__ import annotations
 
+import ipaddress
 import logging
 from pathlib import Path
 from typing import Iterable
@@ -23,19 +24,34 @@ _LOGGER = logging.getLogger(__name__)
 _PKG_DIR = Path(__file__).resolve().parent
 
 
-def inventory_candidates() -> list[Path]:
-    """Candidate locations for ``inventory.yaml`` (deployment first, dev last)."""
-    return [
-        # installed layout: custom_components/openhome/devices/inventory.yaml
-        _PKG_DIR / INVENTORY_RELPATH,
-        # development layout: <repo>/openhome/devices/inventory.yaml
-        _PKG_DIR.parent.parent / INVENTORY_RELPATH,
-    ]
+def inventory_candidates(config_dir: str | Path | None = None) -> list[Path]:
+    """Candidate locations for ``inventory.yaml`` (first existing wins).
+
+    Precedence (deterministic, documented):
+
+    1. ``config_dir`` when given — HA passes ``hass.config.path("openhome")``
+       here, so users can drop a personalized ``inventory.yaml`` into the
+       config directory (takes precedence over the bundled file),
+    2. installed layout: ``custom_components/openhome/devices/inventory.yaml``,
+    3. development layout: ``<repo>/openhome/devices/inventory.yaml``.
+    """
+    candidates: list[Path] = []
+    if config_dir:
+        candidates.append(Path(config_dir) / Path(INVENTORY_RELPATH).name)
+    candidates.extend(
+        [
+            # installed layout: custom_components/openhome/devices/inventory.yaml
+            _PKG_DIR / INVENTORY_RELPATH,
+            # development layout: <repo>/openhome/devices/inventory.yaml
+            _PKG_DIR.parent.parent / INVENTORY_RELPATH,
+        ]
+    )
+    return candidates
 
 
-def resolve_inventory_path() -> Path | None:
+def resolve_inventory_path(config_dir: str | Path | None = None) -> Path | None:
     """Return the first existing inventory path, or ``None``."""
-    for candidate in inventory_candidates():
+    for candidate in inventory_candidates(config_dir):
         if candidate.is_file():
             return candidate
     return None
@@ -45,16 +61,30 @@ _DEVICE_FIELDS = set(OpenHomeDevice.__dataclass_fields__)
 
 
 def parse_device(raw: dict) -> OpenHomeDevice | None:
-    """Build an :class:`OpenHomeDevice` from a raw mapping, tolerating extras."""
+    """Build an :class:`OpenHomeDevice` from a raw mapping, tolerating extras.
+
+    Garbage entries (non-dict, missing or invalid IP, wrong field types) are
+    skipped with a warning and return ``None`` — this NEVER raises. The
+    :mod:`ipaddress` check keeps typo'd IPs out of the registry (and out of
+    discovery/polling) instead of registering nonsense.
+    """
     if not isinstance(raw, dict) or not raw.get("ip"):
         return None
+    ip = str(raw["ip"]).strip()
+    try:
+        ipaddress.ip_address(ip)
+    except ValueError as err:
+        # warning carries the IP and the reason only (never other fields)
+        _LOGGER.warning("Skipping inventory entry: invalid IP %r (%s)", ip, err)
+        return None
     data = {key: value for key, value in raw.items() if key in _DEVICE_FIELDS}
+    data["ip"] = ip  # normalized (stripped) registry key
     data.setdefault("ports", [])
     data.setdefault("attrs", {})
     try:
         return OpenHomeDevice(**data)
     except TypeError as err:  # pragma: no cover - defensive
-        _LOGGER.warning("Skipping inventory entry %r: %s", raw.get("ip"), err)
+        _LOGGER.warning("Skipping inventory entry %r: %s", ip, err)
         return None
 
 

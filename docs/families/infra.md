@@ -10,70 +10,49 @@ und zuletzt per offenen Ports. Gültige Subtypes: `synology`, `unifi`, `apc`, `t
 
 ## Geräteliste (aus dem Netzwerk-Audit)
 
-### Synology DSM NAS — 192.168.1.7 / .8 / .9
+### Synology DSM NAS — 3 Adressen im Audit
 
-| IP | MAC | Hinweise |
-|---|---|---|
-| 192.168.1.7 | `90:09:d0:2a:d8:38` | „FJW-NAS“, Ports 21, 53, 80, 139, 443, 445, 554, **5000, 5001** |
-| 192.168.1.8 | `90:09:d0:2a:d8:3a` | wie .7 |
-| 192.168.1.9 | `90:09:d0:2a:d8:3b` | wie .7 |
+Das Audit führt alle drei Adressen einem NAS zu — möglicherweise drei
+physikalische Geräte oder ein NAS mit mehreren IPs (Multi-NIC/Link
+Aggregation). Bei Inbetriebnahme klären; technisch reicht derselbe
+DSM-Zugang für alle drei. Offene Ports: 21, 53, 80, 139, 443, 445, 554,
+**5000, 5001**. ⚠️ Zusätzlich offen: FTP (21), NetBIOS (139/445),
+RTSP (554) — vom Treiber **nicht** angesprochen, aber Härtungs-Kandidaten.
 
-Das Audit führt alle drei IPs als „FJW-NAS“ — möglicherweise drei physikalische Geräte
-oder ein NAS mit mehreren IPs (Multi-NIC/Link Aggregation). Bei Inbetriebnahme klären;
-technisch reicht derselbe DSM-Zugang für alle drei. ⚠️ Zusätzlich offen: FTP (21),
-NetBIOS (139/445), RTSP (554) — vom Treiber **nicht** angesprochen, aber Härtungs-Kandidaten.
+### UniFi (APs/Switches) — 10 Geräte
 
-### UniFi (APs/Switches) — 192.168.1.238 – .248
+Ein Gerät aus diesem Bestand wurde nie beobachtet, bei einem anderen
+wurden im Scan keine offenen Ports gefunden (Audit-Hinweise) — sollte ein
+Gerät später auftauchen, erwischt es die Vendor-/Port-Heuristik
+automatisch. Alle Geräte bieten nur **SSH (22, dropbear)** — es gibt keine
+lokale Web-UI und keine lokale API auf dem Gerät selbst (Stats laufen über
+den Controller, s. u.).
 
-| IP | MAC |
-|---|---|
-| 192.168.1.238 | `1c:6a:1b:70:11:be` |
-| 192.168.1.239 | `1c:6a:1b:70:00:cf` |
-| 192.168.1.240 | `74:ac:b9:20:3a:29` |
-| 192.168.1.241 | `24:5a:4c:20:9a:cf` |
-| 192.168.1.242 | `24:5a:4c:20:9c:3d` (im Scan keine offenen Ports gefunden) |
-| 192.168.1.244 | `78:8a:20:d3:f9:70` |
-| 192.168.1.245 | `78:8a:20:d3:f3:0d` |
-| 192.168.1.246 | `f0:9f:c2:7c:d0:13` |
-| 192.168.1.247 | `b4:fb:e4:f3:aa:bd` |
-| 192.168.1.248 | `18:e8:29:90:69:83` |
+### APC USV — 1 Gerät
 
-**.243 wurde nie beobachtet** (Audit-Hinweis) — sollte das Gerät später auftauchen,
-erwischt es die Vendor-/Port-Heuristik automatisch. Alle Geräte bieten nur **SSH (22,
-dropbear)** — es gibt keine lokale Web-UI und keine lokale API auf dem Gerät selbst
-(Stats laufen über den Controller, s. u.).
+APC-USV-Management-Karte, Ports 22 + **443** (kein 80 → Statusseite über
+HTTPS).
 
-### APC USV — 192.168.1.230
+### TP-Link „Web Switch“ (Smart Plug, Firmware ~2015) — 3 Geräte
 
-| IP | MAC | Hinweise |
-|---|---|---|
-| 192.168.1.230 | `28:29:86:4f:ca:d1` | APC USV-Management-Karte, Ports 22 + **443** (kein 80 → Statusseite über HTTPS) |
+Ports 22, 80, 443; zwei der drei Geräte haben zusätzlich **Telnet (23)**
+offen, eines nur Port 80.
 
-### TP-Link „Web Switch“ (Smart Plug, Firmware ~2015) — 192.168.1.250 / .251 / .253
+⚠️ **Sicherheit:** Telnet (23) auf zwei der drei Geräte — alte,
+ungehärtete Firmware. Der Treiber benutzt Telnet nicht (nur UDP 9999),
+aber **Ersetzung oder Härtung der Geräte wird dringend empfohlen**.
 
-| IP | MAC | Hinweise |
-|---|---|---|
-| 192.168.1.250 | `64:66:b3:8e:26:9e` | Ports 22, **23**, 80, 443 |
-| 192.168.1.251 | `b0:be:76:e2:ce:8e` | Port 80 |
-| 192.168.1.253 | `e4:c3:2a:9a:c9:2a` | Ports 22, **23**, 80, 443 |
+### FRITZ!Box 4040 — 1 Gerät
 
-⚠️ **Sicherheit:** Auf .250 und .253 ist **Telnet (23)** offen — alte, ungehärtete
-Firmware. Der Treiber benutzt Telnet nicht (nur UDP 9999), aber **Ersetzung oder
-Härtung der Geräte wird dringend empfohlen**.
+Ports 53, 80, 443, **49000, 49443** (UPnP).
 
-### FRITZ!Box 4040 — 192.168.1.254
-
-| IP | MAC | Hinweise |
-|---|---|---|
-| 192.168.1.254 | `2c:3a:fd:1a:79:57` | Ports 53, 80, 443, **49000, 49443** (UPnP) |
-
-### BL-NET — 192.168.1.151: bewusst NICHT diesem Treiber zugeordnet
+### BL-NET — bewusst NICHT diesem Treiber zugeordnet
 
 UVR1611-CAN-Bootloader (Technische Alternative), Port 80. Das Gerät bleibt bei der
 bestehenden **`ta_blnet`**-Integration. Der Infra-Treiber erkennt es (Keywords
 „bl-net“/„uvr1611“/„technische alternative“) und lehnt es explizit ab:
-`probe() = False` plus Hinweis in `attrs["openhome_note"]`. **Bitte .151 nicht als
-OpenHome-Gerät anlegen.**
+`probe() = False` plus Hinweis in `attrs["openhome_note"]`. **Bitte das
+BL-NET-Gerät nicht als OpenHome-Gerät anlegen.**
 
 ## Zugangsdaten & Attrs (niemals ins Repo!)
 
@@ -175,22 +154,23 @@ read-only; `async_command` wirft für sie `NotImplementedError`, unbekannte Keys
 
 ## Limits & Hinweise
 
-- **TP-Link-Firmware ~2015:** Telnet (23) auf .250/.253 offen → **ersetzen/härten**
-  (der Treiber nutzt es nicht). Geräte ohne Energy-Metering (HS100) liefern kein
+- **TP-Link-Firmware ~2015:** Telnet (23) auf zwei der drei Geräte offen →
+  **ersetzen/härten** (der Treiber nutzt es nicht). Geräte ohne
+  Energy-Metering (HS100) liefern kein
   `sensor:power`. Das UDP-Protokoll hat keine Verschlüsselung und keine
   Authentifizierung — die Plugs sollten nur im vertrauenswürdigen LAN betrieben werden.
 - **UniFi:** nur SSH am Gerät → ohne Controller-Token nur Reichbarkeit/Status.
-  `.243` wurde nie beobachtet. Stats hängen am Controller-API-Token (bei Ablauf neu
+  Ein Gerät wurde nie beobachtet. Stats hängen am Controller-API-Token (bei Ablauf neu
   erzeugen).
 - **APC:** HTTP-Scrape hängt am Markup der Statusseite; ein Firmware-Update der Karte
   kann die Regexe brechen. Kein SNMP (bewusst, dafür keine Zusatz-Abhängigkeiten).
 - **FRITZ!Box:** neuere boxware kann einen Login für `connection.lua` verlangen —
   ggf. `fritz_user`/`fritz_pass` pflegen; sonst bleibt die WAN-IP unbekannt (Fallback:
   Erreichbarkeit, s. o.).
-- **Synology:** .7/.8/.9 laut Audit alle „FJW-NAS“ — ggf. ein NAS mit mehreren IPs;
+- **Synology:** drei Adressen im Audit — ggf. ein NAS mit mehreren IPs;
   bei Inbetriebnahme klären. DSM-Antwort-Keys variieren je nach Version (tolerantes
   Parsing ist bewusst).
-- **BL-NET (.151):** gehört bewusst **nicht** hierher — bleibt bei der bestehenden
+- **BL-NET:** gehört bewusst **nicht** hierher — bleibt bei der bestehenden
   `ta_blnet`-Integration (s. o.).
 - **Vertragsverhalten:** `probe()` wirft nie (bei Fehlern `False`); `async_update()` liefert bei
   Fehlern eine leere Liste. HTTPS-Verbindungen zu LAN-Geräten akzeptieren

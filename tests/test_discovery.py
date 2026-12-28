@@ -39,8 +39,8 @@ def install_fake_socket(monkeypatch, open_map: dict[str, set[int]]):
 
 
 def test_iter_hosts_small_subnet():
-    hosts = list(iter_hosts("192.168.1.0/30"))
-    assert hosts == ["192.168.1.1", "192.168.1.2"]
+    hosts = list(iter_hosts("10.42.0.0/30"))
+    assert hosts == ["10.42.0.1", "10.42.0.2"]
 
 
 def test_iter_hosts_single_host():
@@ -62,39 +62,39 @@ def test_ports_for_families_deduplicates():
 
 
 async def test_probe_port_open_and_closed(monkeypatch):
-    install_fake_socket(monkeypatch, {"192.168.1.5": {80}})
-    assert await probe_port("192.168.1.5", 80, timeout=0.2) is True
-    assert await probe_port("192.168.1.5", 443, timeout=0.2) is False
+    install_fake_socket(monkeypatch, {"10.42.0.5": {80}})
+    assert await probe_port("10.42.0.5", 80, timeout=0.2) is True
+    assert await probe_port("10.42.0.5", 443, timeout=0.2) is False
 
 
 async def test_scan_subnet_finds_open_ports(monkeypatch):
     open_map = {
-        "192.168.1.1": {80},
-        "192.168.1.2": {80, 443},
-        "192.168.1.3": {6668},
+        "10.42.0.1": {80},
+        "10.42.0.2": {80, 443},
+        "10.42.0.3": {6668},
     }
     install_fake_socket(monkeypatch, open_map)
     found = await scan_subnet(
-        "192.168.1.0/29", ports=(80, 443, 6668), timeout=0.2, concurrency=8
+        "10.42.0.0/29", ports=(80, 443, 6668), timeout=0.2, concurrency=8
     )
     assert found == {
-        "192.168.1.1": [80],
-        "192.168.1.2": [80, 443],
-        "192.168.1.3": [6668],
+        "10.42.0.1": [80],
+        "10.42.0.2": [80, 443],
+        "10.42.0.3": [6668],
     }
 
 
 async def test_scan_subnet_exclude(monkeypatch):
-    open_map = {"192.168.1.1": {80}, "192.168.1.2": {80}}
+    open_map = {"10.42.0.1": {80}, "10.42.0.2": {80}}
     install_fake_socket(monkeypatch, open_map)
     found = await scan_subnet(
-        "192.168.1.0/29",
+        "10.42.0.0/29",
         ports=(80,),
         timeout=0.2,
-        exclude=["192.168.1.1"],
+        exclude=["10.42.0.1"],
     )
-    assert "192.168.1.1" not in found
-    assert "192.168.1.2" in found
+    assert "10.42.0.1" not in found
+    assert "10.42.0.2" in found
 
 
 async def test_scan_subnet_timeout_never_raises(monkeypatch):
@@ -104,6 +104,6 @@ async def test_scan_subnet_timeout_never_raises(monkeypatch):
 
     monkeypatch.setattr(discovery.asyncio, "open_connection", slow_open)
     found = await scan_subnet(
-        "192.168.1.0/30", ports=(80,), timeout=0.05, concurrency=4
+        "10.42.0.0/30", ports=(80,), timeout=0.05, concurrency=4
     )
     assert found == {}

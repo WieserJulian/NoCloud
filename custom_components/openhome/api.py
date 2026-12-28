@@ -12,11 +12,13 @@ from typing import Callable, Iterable
 from .adoption import apply_adoptions
 from .const import (
     CONF_ADOPTED_DEVICES,
+    CONF_AUTO_ADOPT,
     CONF_ENABLED_FAMILIES,
     CONF_IGNORED_IPS,
     CONF_REJECTED_IPS,
     CONF_SCAN_INTERVAL,
     CONF_SUBNET,
+    DEFAULT_AUTO_ADOPT,
     DEFAULT_IGNORED_IPS,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SUBNET,
@@ -42,20 +44,26 @@ class OpenHomeHub:
         ignored_ips: Iterable[str] | None = None,
         adopted_devices: list[dict] | None = None,
         rejected_ips: list[str] | None = None,
+        auto_adopt: bool = False,
         inventory_path=None,
+        config_dir=None,
         drivers: dict | None = None,
         discovery_enabled: bool = True,
     ) -> None:
-        path = inventory_path or resolve_inventory_path()
+        path = inventory_path or resolve_inventory_path(config_dir)
         if path is None:
-            _LOGGER.warning(
-                "No inventory.yaml found - run scripts/build_inventory.py "
-                "and deploy devices/inventory.yaml into the integration folder"
+            _LOGGER.info(
+                "No inventory.yaml found - discovery/adoption is the "
+                "source of devices (an inventory file is optional)"
             )
             devices = []
         else:
             _LOGGER.debug("Using inventory %s", path)
             devices = load_inventory(path)
+
+        # IPs managed from the inventory (NOT user-adopted ones: those may be
+        # re-adopted to replace their entry). Used by the adopt guard (M1).
+        self.inventory_ips: frozenset = frozenset(device.ip for device in devices)
 
         ignored = list(ignored_ips) if ignored_ips is not None else list(DEFAULT_IGNORED_IPS)
         self.registry = DeviceRegistry(devices, ignored_ips=ignored)
@@ -74,6 +82,7 @@ class OpenHomeHub:
             excluded_ips=ignored,
             rejected_ips=self.rejected_ips,
             drivers=drivers,
+            auto_adopt=auto_adopt,
             on_update=self._fanout,
         )
         self._listeners: list[Listener] = []
@@ -82,6 +91,7 @@ class OpenHomeHub:
     @classmethod
     def from_config(cls, config: dict, **overrides) -> "OpenHomeHub":
         """Build a hub from a config-entry data dict (with defaults)."""
+        auto_adopt = config.get(CONF_AUTO_ADOPT)
         params = {
             "subnet": config.get(CONF_SUBNET, DEFAULT_SUBNET),
             "scan_interval": int(config.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)),
@@ -89,6 +99,9 @@ class OpenHomeHub:
             "ignored_ips": config.get(CONF_IGNORED_IPS) or list(DEFAULT_IGNORED_IPS),
             "adopted_devices": config.get(CONF_ADOPTED_DEVICES) or [],
             "rejected_ips": config.get(CONF_REJECTED_IPS) or [],
+            # missing/None means "use the default" (auto-adopt ON); only an
+            # explicit False turns the feature off
+            "auto_adopt": DEFAULT_AUTO_ADOPT if auto_adopt is None else bool(auto_adopt),
         }
         params.update(overrides)
         return cls(**params)
@@ -122,6 +135,10 @@ class OpenHomeHub:
     def clear_pending(self, ip: str) -> dict | None:
         """Drop *ip* from the pending-adoption list (used by services)."""
         return self.engine.clear_pending(ip)
+
+    def take_auto_adoptions(self) -> list[dict]:
+        """Drain the engine's auto-adopted devices (persistence batch)."""
+        return self.engine.take_auto_adoptions()
 
     def entities(self, entity_type: EntityType | None = None) -> list[OpenHomeEntity]:
         """All known entities, optionally filtered by HA entity domain."""

@@ -3,17 +3,13 @@
 **Treiber:** `custom_components/openhome/drivers/camera_rtsp.py` (`CameraRtspDriver`)
 **Familien-ID:** `camera` · **Ansteuerung:** rein lokal (RTSP Port 554 + HTTP-Snapshot), keine Cloud nötig.
 
-## Geräteliste (7 Kameras)
+## Gerätebestand (7 Kameras)
 
-| IP | Modell | Vendor | Offene Ports | Hinweise |
-|---|---|---|---|---|
-| 192.168.1.131 | Dahua-IP-Kamera | Zhejiang Dahua | 80, 443, 554, 5000 | „CAM Terasse“ — **ONVIF defekt** (siehe unten) |
-| 192.168.1.133 | Dahua-IP-Kamera | Zhejiang Dahua | 554, 5000 | **kein HTTP-Port offen** → Snapshot via HTTP nicht möglich, nur RTSP |
-| 192.168.1.135 | Dahua-IP-Kamera | Zhejiang Dahua | 80, 443, 554, 5000 | |
-| 192.168.1.137 | Dahua-IP-Kamera | Zhejiang Dahua | 80, 443, 554, 5000 | |
-| 192.168.1.141 | Dahua-IP-Kamera | Zhejiang Dahua | 80, 443, 554, 5000 | |
-| 192.168.1.142 | TP-Link Tapo-Kamera | TP-Link Systems | 443, 554 | Kamera-Account nötig (Tapo-App) |
-| 192.168.1.143 | TP-Link Tapo-Kamera | TP-Link Systems | 443, 554 | Kamera-Account nötig (Tapo-App) |
+5× Dahua-IP-Kameras und 2× TP-Link Tapo-Kameras. Port-Bild laut Audit:
+Die Dahua-Geräte mit HTTP-Basis haben 80, 443, 554, 5000 offen; eine
+Dahua-Kamera nur 554/5000 (**kein HTTP-Port offen** → Snapshot via HTTP
+nicht möglich, nur RTSP). Tapo-Kameras: 443, 554; Kamera-Account nötig
+(Tapo-App).
 
 ## Protokoll
 
@@ -29,32 +25,46 @@
 
 - `http://<ip>/cgi-bin/snapshot.cgi` (Basic-Auth; manche Firmware akzeptiert auch `/snap.jpg`).
 - **Tapo hat keinen offiziellen HTTP-Snapshot-Endpunkt** — der RTSP-Stream reicht.
-- Der Treiber probt den Snapshot-Endpunkt nur bei Dahua-Kameras und nur, wenn HTTP (Port 80) laut Inventar offen ist. Bei `.133` (nur 554/5000) schlägt der Snapshot-Check erwartungsgemäß fehl, RTSP funktioniert trotzdem.
+- Der Treiber probt den Snapshot-Endpunkt nur bei Dahua-Kameras und nur, wenn HTTP (Port 80) laut Inventar offen ist. Bei der Dahua-Kamera ohne HTTP-Port (nur 554/5000) schlägt der Snapshot-Check erwartungsgemäß fehl, RTSP funktioniert trotzdem.
 
 ## Credentials (wichtig!)
 
-- Zugangsdaten kommen **ausschließlich** aus `device.attrs` (`rtsp_user` / `rtsp_pass`, z. B. aus dem Inventar) oder aus der Treiber-Konfiguration (Konstruktor-Argumente `rtsp_user`/`rtsp_pass`). **Niemals hardcoden, keine echten Secrets ins Repo.**
+- Zugangsdaten kommen **ausschließlich** aus `device.attrs` (`rtsp_user` / `rtsp_pass`, z. B. per `adopt_device`-Service hinterlegt) oder aus der Treiber-Konfiguration (Konstruktor-Argumente `rtsp_user`/`rtsp_pass`). **Niemals hardcoden, keine echten Secrets ins Repo.**
 - **Dahua:** eigene Kamera-Accounts (oft `admin` + individuelles Passwort; moderne Firmware kennt keine globalen Default-Passwörter mehr — im Zweifel das Kamera-Web-UI prüfen).
 - **Tapo:** Es wird ein eigener **Kamera-Account** benötigt, den man in der Tapo-App unter *Erweiterte Funktionen → Kamera-Account (RTSP)* anlegt. Ohne diesen Account lehnt RTSP die Verbindung ab.
-- Die RTSP-URL in den Entity-Attributes enthält die Credentials im Klartext (das ist beabsichtigt, damit HA/go2rtc die URL direkt nutzen kann) — Zugriff auf die HA-Konfiguration entsprechend schützen.
+- Die RTSP-URL in den Entity-Attributes ist **credential-frei**
+  (`rtsp://<ip>:554/<pfad>`) — Credentials dürfen niemals ins Frontend, die
+  API oder den Recorder gelangen. Die vollständige URL mit Zugangsdaten
+  baut der Treiber bedarfsgerecht nur für die Stream-Quelle der
+  Camera-Entity selbst (`build_internal_rtsp_url`) — weder gespeichert
+  noch geloggt.
 
-## Hinweis: `.131` („CAM Terasse“) — ONVIF-Timeout
+## Hinweis: ONVIF-Timeout bei einer Dahua-Kamera
 
-Die Kamera auf `.131` hat eine **defekte ONVIF-Implementierung**: In Home Assistant tritt sie in `setup_retry` mit Timeouts auf (siehe `netzwerk-audit.md`, § „Mittel“/„Empfehlungen“). Für diese Kamera gilt:
+Eine der Dahua-Kameras hat eine **defekte ONVIF-Implementierung**: In Home Assistant tritt sie in `setup_retry` mit Timeouts auf (siehe `netzwerk-audit.md`, § „Mittel“/„Empfehlungen“). Für diese Kamera gilt:
 
 - **RTSP-URL + Snapshot-Endpunkt statt ONVIF** verwenden (genau das liefert dieser Treiber als Entity-Attributes).
-- Der Treiber markiert `.131` in `device.attrs` mit `onvif_broken=True` (Konstante `ONVIF_BROKEN_IPS` in `camera_rtsp.py`).
+- Der Treiber markiert die betroffene Kamera in `device.attrs` mit `onvif_broken=True` (Konstante `ONVIF_BROKEN_IPS` in `camera_rtsp.py`; die Konstante wird **leer** ausgeliefert — echte Geräte-IPs sind benutzerspezifisch. Die betroffene IP in der eigenen Installation eintragen).
 - Langfristig: Kamera neu konfigurieren bzw. Firmware aktualisieren, dann ist auch ONVIF wieder möglich.
 
-## Alternative: HA-eigene camera-Integrationen
+## Live-Bilder: OpenHome-Camera-Entity und Alternativen
 
-Dieser Treiber liefert nur die **Meta-Daten** (RTSP-/Snapshot-URLs als Entity-Attributes). Wer in HA echte Live-Bilder will, hat diese lokalen Alternativen:
+Der Treiber liefert eine echte **Camera-Entity** (`camera:main`): die
+OpenHome-`camera`-Plattform setzt deren Stream-Quelle beim Setup per
+bedarfsgerecht gebauter, vollständiger RTSP-URL (mit Credentials) — die
+Credentials bleiben dabei aus Attributes/Recorder fern. Für besondere
+Fälle bleiben lokale Alternativen:
 
-1. **Generische `camera`-Plattform** (`generic.camera` / `camera` mit `platform: rtsp_to_hls` o. ä.) direkt mit der RTSP-URL betreiben — ohne Cloud.
-2. **go2rtc-Integration:** RTSP-URLs eintragen, go2rtc transkodiert lokal (WebRTC/MSE) und stellt das Feed in HA bereit.
-3. **ONVIF-Integration** für die Dahua-Kameras — **außer `.131`** (dort wie oben beschrieben auf RTSP/Snapshot ausweichen).
-
-Die OpenHome-Entity (`camera:main`, read-only, State `None`) dient dabei als zentrale, lokal gepflegte Quelle für die URLs.
+1. **go2rtc-Integration:** da die URL in den Entity-Attributes
+   credential-frei ist, muss die go2rtc-Konfiguration die vollständige URL
+   selbst zusammensetzen: `rtsp://<user>:<pass>@<ip>:554/<pfad>` (Pfad je
+   Marke — siehe oben; Zugangsdaten aus `rtsp_user`/`rtsp_pass`). go2rtc
+   transkodiert lokal (WebRTC/MSE) und stellt das Feed in HA bereit.
+2. **Generische `camera`-Plattform** (`generic.camera` o. ä.) direkt mit
+   der selbst zusammengesetzten RTSP-URL betreiben — ohne Cloud.
+3. **ONVIF-Integration** für die Dahua-Kameras — **außer der Kamera mit
+   defektem ONVIF** (dort wie oben beschrieben auf RTSP/Snapshot
+   ausweichen).
 
 ## Sicherheit (aus dem Netzwerk-Audit)
 

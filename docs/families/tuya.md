@@ -15,37 +15,20 @@ und Local-Key im Inventory hinterlegt sind.
 
 ### Lokale Geräte (13) — werden von openhome gesteuert
 
-| IP | MAC | Anmerkung |
-|----|-----|-----------|
-| 192.168.1.12 | `a4:e5:7c:a4:fa:14` | ESP-Gerät (Espressif), 6668 offen → vermutlich Tuya-Gerät mit ESP-Modul; Identität klären |
-| 192.168.1.14 | `50:8b:b9:f5:b3:51` | rDNS `euto-v7-mib3oi-gp-25` |
-| 192.168.1.26 | `a0:92:08:69:d2:5e` | |
-| 192.168.1.30 | `70:89:76:e5:76:f0` | |
-| 192.168.1.34 | `c4:82:e1:ce:68:8b` | |
-| 192.168.1.39 | `84:e3:42:ab:18:95` | |
-| 192.168.1.54 | `d8:c8:0c:52:fe:bf` | alter DHCP-Lease-Name `444201D25DB2-fritz-box` (gehört MAC von .37) |
-| 192.168.1.60 | `84:e3:42:ad:af:24` | |
-| 192.168.1.65 | `d0:82:eb:d0:1c:db` | rDNS = Device-ID-artige Zeichenkette `45363581cba43bd440c94c0dd4c66c53` |
-| 192.168.1.66 | `a8:80:55:22:78:fb` | |
-| 192.168.1.75 | `84:e3:42:aa:fa:d4` | |
-| 192.168.1.79 | `c4:82:e1:25:24:b8` | |
-| 192.168.1.82 | `fc:3c:d7:d9:09:e5` | |
+Zwei Audit-Auffälligkeiten bei diesen Geräten: Ein Gerät ist ein
+ESP-Gerät (Espressif) mit 6668 offen — vermutlich ein Tuya-Gerät mit
+ESP-Modul (Identität klären). Bei einzelnen Geräten sind als rDNS-Name
+device-ID-artige Zeichenketten bzw. alte DHCP-Lease-Reste hinterlegt —
+für die lokale Ansteuerung ohne Bedeutung.
 
 ### Cloud-only (5) — bewusst ausgeschlossen (kein Treiber)
 
-| IP | MAC | Grund |
-|----|-----|-------|
-| 192.168.1.29 | `7c:f6:66:3e:19:e4` | ältere Firmware, kein lokaler Port (6666/6668/7000 geschlossen) |
-| 192.168.1.41 | `7c:f6:66:3e:14:e9` | dito |
-| 192.168.1.46 | `38:2c:e5:8c:ae:9e` | dito |
-| 192.168.1.59 | `84:e3:42:ab:13:04` | dito |
-| 192.168.1.62 | `84:e3:42:6c:46:e5` | dito |
-
-Diese fünf Geräte laufen ausschließlich über die Tuya-Cloud (HA-Integration
-„tuya", Konto `fjwieser@aon.at`) und werden in OpenHome nur mit
-`local=False` in der Inventory gelistet. Ein Firmware-Update via
-Smart-Life-App könnte bei ihnen den Local-Port öffnen — danach wäre eine
-Nachrüstung als lokales Gerät möglich. Bis dahin: siehe
+Fünf Geräte haben ältere Firmware ohne lokalen Port (6666/6668/7000
+geschlossen). Diese fünf der 17 Tuya-Geräte laufen ausschließlich über die
+Tuya-Cloud (HA-Integration „tuya", Konto `<Konto-E-Mail>`) und werden in
+OpenHome nur mit `local=False` in der Inventory gelistet. Ein
+Firmware-Update via Smart-Life-App könnte bei ihnen den Local-Port öffnen —
+danach wäre eine Nachrüstung als lokales Gerät möglich. Bis dahin: siehe
 `docs/EXCLUSIONS.md`.
 
 ## Key-Extraktion (einmalig nötig)
@@ -61,7 +44,7 @@ benötigt:
 Zwei Wege:
 
 1. **CLI-Skript** `scripts/tuya_key_extract.py` (Tuya-IoT-Platform-API;
-   API-Zugang des Kontos `fjwieser@aon.at` nötig — Cloud-Projekt unter
+   API-Zugang des Kontos `<Konto-E-Mail>` nötig — Cloud-Projekt unter
    iot.tuya.com anlegen und dort API-Zugang aktivieren):
 
    ```bash

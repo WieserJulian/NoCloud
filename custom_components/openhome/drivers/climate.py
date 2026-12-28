@@ -35,9 +35,8 @@ detected per device from ``attrs`` / model+name text / vendor / open ports /
     with a "credentials via configuration" hint.
 
 NOT handled by this driver (existing Home Assistant integrations, see
-``docs/families/climate.md``): BL-NET thermostat 192.168.1.151
-(``ta_blnet``), Samsung AC 192.168.1.125 (``samsung_ac_local``),
-WiNET oven 192.168.1.126 (``winet``).
+``docs/families/climate.md``): BL-NET thermostat (``ta_blnet``),
+Samsung AC (``samsung_ac_local``), WiNET oven (``winet``).
 
 Third-party packages: ``paho-mqtt`` (Dyson) and ``aiohttp`` (Miele/Climax)
 are imported lazily inside methods — never at module top level. Add them
@@ -68,15 +67,12 @@ MQTT_TIMEOUT = 6.0
 #: known climate sub-types
 SUBTYPES = ("luxtronik", "dyson", "miele", "climax")
 
-#: Last-resort IP -> sub-type hints from the 2026-12 network audit.
-#: Text/vendor/port detection always wins; this map only helps when the
-#: inventory carries no usable metadata.
-_IP_HINTS = {
-    "192.168.1.150": "luxtronik",
-    "192.168.1.48": "dyson",
-    "192.168.1.49": "miele",
-    "192.168.1.153": "climax",
-}
+#: Last-resort IP -> sub-type hints. Ships EMPTY: real network layouts are
+#: user-specific and must not be published. Text/vendor/port detection and
+#: the explicit ``climate_subtype`` attr always take precedence; users who
+#: need the last resort should set ``attrs["climate_subtype"]`` on the
+#: device or extend this map in their local deployment.
+_IP_HINTS: dict[str, str] = {}
 
 # --- Luxtronik Modbus register map ---------------------------------------
 # Public community register documentation for Luxtronik 2.x controllers

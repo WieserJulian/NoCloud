@@ -16,10 +16,9 @@ einer klaren Grundregel:
 
 > **Nur Geräte, die wahr lokal steuerbar sind, werden angesteuert.**
 
-Cloud-pflichtige Geräte (Amazon Echo, Dreame, SMARTFOX, …) werden zwar im
-Geräte-Inventar dokumentiert, aber **bewusst nicht** von openhome
-steuerbar gemacht — sie finden sich in [`docs/EXCLUSIONS.md`](docs/EXCLUSIONS.md)
-mit Begründung.
+Cloud-pflichtige Geräte (Amazon Echo, Dreame, SMARTFOX, …) werden **bewusst
+nicht** von openhome steuerbar gemacht — sie finden sich in
+[`docs/EXCLUSIONS.md`](docs/EXCLUSIONS.md) mit Begründung.
 
 Die Integration wurde aus einem echten Netzwerk-Audit der
 `192.168.1.0/24` abgeleitet (108 Geräte, Stand 26.12.2026): Ping-Sweep,
@@ -29,13 +28,11 @@ Protokoll-Sonden.
 ## Architektur
 
 ```
-devices/inventory.yaml  (Basis-Inventar, generiert aus dem Netzwerk-Audit)
-        │
-        ▼
 Discovery  (Subnet-Scan, HTTP-Fingerprinting, Family-Probing)
-        │
+        │   Setup-Sweep: sofort bei jedem Setup/Neustart
         ▼
-Registry  (Inventar + übernommene Geräte, Dedup über IP)
+Registry  (gefundene + übernommene Geräte, optionale Inventar-Datei,
+           Dedup über IP)
         │
         ▼
 Familiendreiber  (drivers/: shelly, meross, tuya, camera_rtsp, energy,
@@ -46,17 +43,23 @@ HA-Entities  (generische Plattformen: switch, sensor, binary_sensor,
               climate, camera, number, select, button)
 ```
 
-1. **`devices/inventory.yaml`** — gebündeltes Basis-Inventar: IP, MAC,
-   Familie, Modell, offene Ports, `local`-Flag und Begründung pro Gerät.
-   Wird **generiert** aus dem Audit-JSON (`scripts/build_inventory.py`),
-   nicht von Hand gepflegt.
-2. **Discovery** — scannt das konfigurierte Subnet (Default
-   `192.168.1.0/24`) und reichert gefundene Geräte an; unbekannte Hosts
-   werden per HTTP-Fingerprinting als Übernahme-Kandidaten vorgeschlagen
+1. **Discovery** — scannt das konfigurierte Subnet (Default
+   `192.168.1.0/24`). Ein **Setup-Sweep** startet sofort bei jedem
+   Setup/Neustart (non-blocking): unbekannte Hosts werden per
+   HTTP-Fingerprinting identifiziert — Geräte mit **hoher** Erkennungs-
+   Sicherheit werden automatisch übernommen (abschaltbar), unsichere
+   Treffer bleiben als Kandidaten offen
    (siehe [„Entdeckung & Übernahme“](#entdeckung--übernahme)).
-3. **Registry** — vereinigt Inventar und Discovery-ergebnisse (Dedup über
-   IP/MAC), verwaltet die aktivierten Familien und den Scan-Intervall
-   (Default 60 s) und ignorierte IPs.
+2. **Registry** — vereinigt gefundene, übernommene und (optional)
+   inventar-verwaltete Geräte (Dedup über IP/MAC), verwaltet die
+   aktivierten Familien und den Scan-Intervall (Default 60 s) und
+   ignorierte IPs.
+3. **Inventar-Datei (optional)** — openhome braucht **keine**
+   Inventar-Datei: die Discovery findet die Geräte live. Wer nonetheless
+   ein Basis-Inventar pflegen will, legt `inventory.yaml` in
+   `<config>/openhome/` ab (Vorlage: `devices/inventory.example.yaml`,
+   fiktive Geräte). Ein echtes Inventar wird aus einem Netzwerk-Audit
+   generiert (`scripts/build_inventory.py`) und bleibt lokal.
 4. **Familiendreiber** (`custom_components/openhome/drivers/`) — pro Familie
    ein Modul mit einer `BaseDriver`-Subklasse
    (`probe` / `async_update` / `async_command` / `async_close`). Die
@@ -74,17 +77,24 @@ HA-Entities  (generische Plattformen: switch, sensor, binary_sensor,
 | `subnet` | zu durchsuchendes Netz | `192.168.1.0/24` |
 | `enabled_families` | aktive Familien (Ids aus `const.FAMILIES`) | alle local-fähigen |
 | `scan_interval` | Poll-Intervall in Sekunden | `60` |
-| `ignored_ips` | übersehene IPs (Audit-Hosts u. a.) | `.51`, `.94` |
+| `ignored_ips` | übersehene IPs (Audit-Hosts u. a.) | leer |
+| `auto_adopt` | hoch konfidente Treffer automatisch übernehmen | `true` |
 
 ## Entdeckung & Übernahme
 
-Der Subnet-Scan findet nicht nur die Inventar-Geräte, sondern auch
-**unbekannte Hosts** im LAN. Diese werden per Banner-Fingerprinting
-identifiziert und als Kandidaten **vorgeschlagen** — adoptiert wird nie
-automatisch, die Entscheidung liegt immer beim User.
+Die Integration findet Geräte **on the fly**: bei jedem Setup/Neustart
+startet ein Setup-Sweep, der das Subnet scannt und unbekannte Hosts per
+Banner-Fingerprinting identifiziert.
 
-- **Kandidaten sichtbar via:** `sensor.openhome_pending_adoptions`
-  (Anzahl + Attribut-Liste) und Event `openhome_unknown_devices`
+- **Hohe Sicherheit** (z. B. „shelly“-Banner, offener Port 6668): das Gerät
+  wird **automatisch übernommen** und in der Config-Entry persistiert —
+  abschaltbar über die Option `auto_adopt`.
+- **Niedrige/keine Sicherheit**: der Host bleibt **Kandidat** in der
+  Pending-Liste — die Entscheidung liegt dann beim User.
+
+- **Kandidaten sichtbar via:** Sensor „Ausstehende Geräte“
+  (`sensor.ausstehende_geraete`; Anzahl + Attribut-Liste) und Event
+  `openhome_unknown_devices`
 - **Übernehmen:** `openhome.adopt_device` (IP + Familie, optional Name und
   Attribute wie Zugangsdaten) — persistiert in der Config-Entry, überlebt
   Neustarts und Integrations-Updates
@@ -113,6 +123,10 @@ Den Ordner `custom_components/openhome` aus diesem Repo nach
 3. Subnet, Familien und Scan-Intervall prüfen; die Entities erscheinen
    automatisch, sobald die Treiber die Geräte erreicht haben.
 
+> Eine Inventar-Datei ist **nicht nötig**: der Setup-Sweep findet die
+> Geräte beim ersten Setup live und übernimmt hoch konfidente Treffer
+> automatisch (Details: [„Entdeckung & Übernahme“](#entdeckung--übernahme)).
+
 > Für Meross und Tuya ist zusätzlich eine **einmalige Key-Extraktion**
 > nötig — siehe Abschnitt [„Einmalige Key-Extraktion“](#einmalige-key-extraktion).
 
@@ -139,7 +153,9 @@ Stand des Audits: **108 Geräte**, davon **71 lokal steuerbar**.
 | `unknown_esp` | 3 | — (Identität unklar) | ❌ nein |
 | *(ohne Familie)* | 14 | 3× eigene Integrationen (lokal), 11× nicht zugeordnet | ◐ gemischt |
 
-Details pro Gerät: [`devices/inventory.yaml`](devices/inventory.yaml).
+Details zu den ausgeschlossenen Cloud-Geräten:
+[`docs/EXCLUSIONS.md`](docs/EXCLUSIONS.md). Das Basis-Inventar selbst wird
+nicht mit ausgeliefert — es ist optional und bleibt lokal (s. o.).
 
 ## Einmalige Key-Extraktion
 
@@ -172,9 +188,9 @@ Neuere Tuya-Firmware exponiert das **Lokale-Netzwerk-Protokoll auf TCP
 3. Optional: Tuya-Cloud-Domains per DNS-Sinkhole/VLAN blocken — die Geräte
    bleiben lokal funktionsfähig und verlieren nur OTA-Updates.
 
-Die **5 Tuya-Geräte ohne Port 6668** (`.29 .41 .46 .59 .62`, ältere
-Firmware) sind cloud-pflichtig und werden **nicht** gesteuert — ein
-Firmware-Update via Smart-Life-App könnte die lokale API jedoch öffnen.
+Ein Teil der Tuya-Geräte mit älterer Firmware exponiert Port 6668 nicht
+(5 von 17 im Audit-Netz) und ist cloud-pflichtig — ein Firmware-Update
+via Smart-Life-App könnte die lokale API jedoch öffnen.
 
 ## Nicht lokal steuerbar
 
@@ -209,9 +225,10 @@ Konventionen:
 
 ## Limitationen
 
-- **Inventar ist ein Snapshot** des Audits vom 26.12.2026. DHCP-Adressen
-  können sich ändern; Discovery und `probe()` gleichen das laufend aus,
-  das Basis-Inventar selbst muss per Skript neu erzeugt werden.
+- **Kein festes Inventar nötig**: die Discovery findet Geräte live
+  (Setup-Sweep). Wer ein Inventar aus einem eigenen Audit generiert,
+  sollte es als Snapshot verstehen — DHCP-Adressen können sich ändern,
+  Discovery und `probe()` gleichen das laufend aus.
 - **Keine Cloud-Steuerung** — by design. Geräte, die ohne Cloud nicht
   funktionieren, bleiben außen vor (siehe `docs/EXCLUSIONS.md`).
 - **Tuya:** 5 von 17 Geräten sind cloud-pflichtig (kein Port 6668);
@@ -222,15 +239,19 @@ Konventionen:
   Integrationen (`ta_blnet`, `samsung_ac_local`, `winet`) betreut und
   sind in der Inventory mit Familie `""` als „nicht durch openhome
   gesteuert" markiert.
-- **Unbekannte ESP-Geräte** (`.23 .47 .156`) sind nicht zugeordnet und
-  werden erst nach Klärung der Identität betrachtet.
-- **Unbekannte Hosts** werden nur *vorgeschlagen* (Fingerprinting), nie
-  automatisch übernommen — Entscheidung per `openhome.adopt_device` /
-  `openhome.reject_device`, siehe [`docs/ENTDECKUNG.md`](docs/ENTDECKUNG.md).
+- **Unbekannte ESP-Geräte** sind nicht zugeordnet und werden erst nach
+  Klärung der Identität betrachtet.
+- **Auto-Adopt**: nur Treffer mit *hoher* Erkennungs-Sicherheit werden
+  automatisch übernommen (per Option `auto_adopt` abschaltbar); unsichere
+  Hosts bleiben Kandidaten (`openhome.adopt_device` /
+  `openhome.reject_device`). Übernommene und abgelehnte Geräte lassen
+  sich aktuell nicht wieder entfernen (weder per Service noch UI) —
+  Workaround: Integration entfernen und neu einrichten. Details:
+  [`docs/ENTDECKUNG.md`](docs/ENTDECKUNG.md).
 - Einzelne Treiber/Punkte können read-only sein (z. B. reine Sensorik);
   `async_command` wirft dann `NotImplementedError`.
 
 ---
 
-*Lizenziert wie im Repository angegeben. Audit-Grundlage:
-`netzwerk-audit.md` (192.168.1.0/24, 26.12.2026).*
+*Lizenziert wie im Repository angegeben. Audit-Grundlage: ein
+Netzwerk-Audit der `192.168.1.0/24` (26.12.2026).*

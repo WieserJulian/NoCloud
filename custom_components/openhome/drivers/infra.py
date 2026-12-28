@@ -6,33 +6,33 @@ an optional explicit override ``attrs["infra_subtype"]``.
 
 Subtypes and protocols (all strictly local, LAN 192.168.1.0/24)
 ---------------------------------------------------------------
-- **synology** (192.168.1.7/.8/.9): Synology DSM WebAPI on ports 5000 (HTTP)
+- **synology**: Synology DSM WebAPI on ports 5000 (HTTP)
   / 5001 (HTTPS). Login via ``/webapi/auth.cgi`` (``SYNO.API.Auth``), then
   ``/webapi/query.cgi`` with ``SYNO.Core.System`` (info/usage),
   ``SYNO.Core.CPUUsage`` and ``SYNO.Core.Storage`` (volumes). Credentials are
   read from ``attrs["dsm_user"]`` / ``attrs["dsm_pass"]`` — never hardcoded.
-- **unifi** (192.168.1.238-.248, note: .243 was never observed): devices only
+- **unifi**: devices only
   expose SSH (dropbear); there is no local web UI. Stats come from a UniFi
   Controller API (``attrs["unifi_token"]``, optional ``attrs["unifi_controller"]``
   and ``attrs["unifi_site"]``). Without a configured controller the driver is
   minimal: TCP probe + model from attrs only.
-- **apc** (192.168.1.230): APC UPS network management card. The status page
+- **apc**: APC UPS network management card. The status page
   (``index.htm`` / ``home.htm`` over HTTP/HTTPS) is scraped with regexes — no
   SNMP dependency, no pip packages. Entities: battery charge %, uptime,
   on-battery binary sensor.
-- **tplink** (192.168.1.250/.251/.253, HS100/HS110-era "Web Switch" plugs,
+- **tplink** (HS100/HS110-era "Web Switch" plugs,
   firmware ~2015): the legacy "Smart Home Plug" LAN protocol on UDP 9999.
   A handshake packet (10 x 0x00, 4-byte little-endian device id, 4 x 0xFF)
   identifies the device; commands are JSON obfuscated with the XOR autokey
   cipher (initial key 0xAB, each emitted byte becomes the next key). The plug
   relay is writable; power sensing (HS110 ``emeter``) only if the firmware
-  answers it. Telnet (port 23) is open on .250/.253 but is NOT used.
-- **fritzbox** (192.168.1.254, FRITZ!Box 4040): AVM boxware/UPnP. The UPnP
+  answers it. Telnet (port 23) is open on some units but is NOT used.
+- **fritzbox** (FRITZ!Box 4040): AVM boxware/UPnP. The UPnP
   device description on port 49000 identifies the box; the WAN IP is read
   best-effort from ``/homeoffice/connection.lua`` (may require an authenticated
   boxware session on newer firmware — see docs/families/infra.md).
 
-BL-NET (192.168.1.151, UVR1611-CAN bootloader) is explicitly NOT handled by
+BL-NET (UVR1611-CAN bootloader) is explicitly NOT handled by
 this driver — it stays with the existing ``ta_blnet`` integration (doc note
 only, see ``docs/families/infra.md``).
 
