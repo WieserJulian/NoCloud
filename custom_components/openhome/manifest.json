@@ -1,0 +1,17 @@
+{
+  "domain": "openhome",
+  "name": "OpenHome (Local)",
+  "version": "0.1.0",
+  "documentation": "https://github.com/WieserJulian/openhome",
+  "codeowners": ["@WieserJulian"],
+  "dependencies": [],
+  "requirements": [
+    "aiohttp>=3.8.1",
+    "paho-mqtt>=1.6.1",
+    "cryptography>=3.4.8"
+  ],
+  "iot_class": "local_polling",
+  "config_flow": true,
+  "integration_type": "hub",
+  "loggers": ["openhome"]
+}

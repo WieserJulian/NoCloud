@@ -1,0 +1,215 @@
+# OpenHome (Local)
+
+**Lokale Hub-Integration für Home Assistant** — steuert die IoT-Geräte im
+LAN `192.168.1.0/24` **vollständig lokal**, ohne Hersteller-Cloud.
+
+[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+![HA](https://img.shields.io/badge/Home%20Assistant-%E2%89%A52025.1.0-blue)
+![iot_class](https://img.shields.io/badge/iot__class-local__polling-green)
+
+---
+
+## Was ist openhome?
+
+`openhome` ist eine **Hub-artige Custom-Integration** für Home Assistant mit
+einer klaren Grundregel:
+
+> **Nur Geräte, die wahr lokal steuerbar sind, werden angesteuert.**
+
+Cloud-pflichtige Geräte (Amazon Echo, Dreame, SMARTFOX, …) werden zwar im
+Geräte-Inventar dokumentiert, aber **bewusst nicht** von openhome
+steuerbar gemacht — sie finden sich in [`docs/EXCLUSIONS.md`](docs/EXCLUSIONS.md)
+mit Begründung.
+
+Die Integration wurde aus einem echten Netzwerk-Audit der
+`192.168.1.0/24` abgeleitet (108 Geräte, Stand 26.12.2026): Ping-Sweep,
+ARP-Tabelle, TCP-Scan, OUI-/rDNS-/mDNS-Auswertung und gezielte
+Protokoll-Sonden.
+
+## Architektur
+
+```
+devices/inventory.yaml  (Basis-Inventar, generiert aus dem Netzwerk-Audit)
+        │
+        ▼
+Discovery  (Subnet-Scan, mDNS/SSDP, Family-Probing)
+        │
+        ▼
+Registry  (Vereinigung von Inventar + Discovery-Funden, Dedup über IP/MAC)
+        │
+        ▼
+Familiendreiber  (drivers/: shelly, meross, tuya, camera_rtsp, energy,
+                  climate, infra — je ein BaseDriver-Modul)
+        │
+        ▼
+HA-Entities  (generische Plattformen: switch, sensor, binary_sensor,
+              climate, camera, number, select, button)
+```
+
+1. **`devices/inventory.yaml`** — gebündeltes Basis-Inventar: IP, MAC,
+   Familie, Modell, offene Ports, `local`-Flag und Begründung pro Gerät.
+   Wird **generiert** aus dem Audit-JSON (`scripts/build_inventory.py`),
+   nicht von Hand gepflegt.
+2. **Discovery** — scannt das konfigurierte Subnet (Default
+   `192.168.1.0/24`) und reichert gefundene Geräte an; die zugehörige
+   Family-Driver-Komponente `probe()` bestätigt, ob ein Treffer wirklich
+   diese Familie ist und erreichbar.
+3. **Registry** — vereinigt Inventar und Discovery-ergebnisse (Dedup über
+   IP/MAC), verwaltet die aktivierten Familien und den Scan-Intervall
+   (Default 60 s) und ignorierte IPs.
+4. **Familiendreiber** (`custom_components/openhome/drivers/`) — pro Familie
+   ein Modul mit einer `BaseDriver`-Subklasse
+   (`probe` / `async_update` / `async_command` / `async_close`). Die
+   Treiber-Registry lädt sie lazy und fehler tolerant — fehlt ein Modul,
+   startet der Rest trotzdem.
+5. **Generische HA-Entity-Plattformen** — die Driver liefern
+   `OpenHomeEntity`-Punkte (stabile Keys), die der Hub als
+   `switch`, `sensor`, `binary_sensor`, `climate`, `camera`, `number`,
+   `select` und `button` in Home Assistant rendert.
+
+### Konfigurations-Keys (Config-Flow „OpenHome (Local)“)
+
+| Key | Bedeutung | Default |
+|---|---|---|
+| `subnet` | zu durchsuchendes Netz | `192.168.1.0/24` |
+| `enabled_families` | aktive Familien (Ids aus `const.FAMILIES`) | alle local-fähigen |
+| `scan_interval` | Poll-Intervall in Sekunden | `60` |
+| `ignored_ips` | übersehene IPs (Audit-Hosts u. a.) | `.51`, `.94` |
+
+## Installation
+
+**Variante A — HACS (empfohlen):**
+Dieses Repo als benutzerdefinierte Repository in HACS eintragen
+(Kategorie *Integration*, Slug `openhome`) und installieren.
+
+**Variante B — manuell:**
+Den Ordner `custom_components/openhome` aus diesem Repo nach
+`<config>/custom_components/openhome` kopieren, sodass die Struktur
+`<config>/custom_components/openhome/manifest.json` ergibt.
+
+**Danach in beiden Fällen:**
+
+1. Home Assistant **neu starten** (REBOOT).
+2. *Einstellungen → Geräte & Dienste → Integration hinzufügen* →
+   **„OpenHome (Local)“** einrichten.
+3. Subnet, Familien und Scan-Intervall prüfen; die Entities erscheinen
+   automatisch, sobald die Treiber die Geräte erreicht haben.
+
+> Für Meross und Tuya ist zusätzlich eine **einmalige Key-Extraktion**
+> nötig — siehe Abschnitt [„Einmalige Key-Extraktion“](#einmalige-key-extraktion).
+
+## Geräteüberblick
+
+Stand des Audits: **108 Geräte**, davon **71 lokal steuerbar**.
+
+| Familie | Anzahl | Protokoll (lokal) | local? |
+|---|---:|---|---|
+| `shelly` | 11 | Lokale HTTP-API (Gen1/2/3) | ✅ ja |
+| `meross` | 11 | Lokales MQTT (nach Key-Extraktion) | ✅ ja |
+| `tuya` | 18 (13 lokal) | Lokales TCP-Protokoll auf Port 6668 + Local-Key | ✅ ja (5 Geräte nur Cloud, s. u.) |
+| `camera` | 7 | RTSP (554) / ONVIF / Snapshot | ✅ ja |
+| `energy` | 4 | Fronius Solar-API / Modbus / REST (KEBA) | ✅ ja |
+| `climate` | 4 | Modbus / MQTT / lokale HTTP-API | ✅ ja |
+| `infra` | 18 | Synology DSM, UniFi SSH, APC Web, TP-Link Web-Switch, FRITZ!Box | ✅ ja |
+| `echo` | 10 | — (Alexa-Cloud zwingend) | ❌ nein |
+| `smarttv` | 2 | — (Cloud-Dienste) | ❌ nein |
+| `dreame` | 1 | — (nur Dreame-Cloud) | ❌ nein |
+| `orbit` | 1 | — (nur Orbit-Cloud) | ❌ nein |
+| `dreo` | 2 | — (nur DREO-Cloud) | ❌ nein |
+| `broadlink` | 1 | — (nur eCloud) | ❌ nein |
+| `smartfox` | 1 | — (Cloud-Endpunkt bestätigt) | ❌ nein |
+| `unknown_esp` | 3 | — (Identität unklar) | ❌ nein |
+| *(ohne Familie)* | 14 | 3× eigene Integrationen (lokal), 11× nicht zugeordnet | ◐ gemischt |
+
+Details pro Gerät: [`devices/inventory.yaml`](devices/inventory.yaml).
+
+## Einmalige Key-Extraktion
+
+Zwei Familien brauchen einmalig Schlüssel aus dem jeweiligen
+Hersteller-Konto. **Diese Schlüssel gehören ausschließlich in die
+openhome-Konfigurationsdaten — niemals in `inventory.yaml`, Git oder Logs.**
+
+### Meross (11 Geräte)
+
+Meross-Geräte sprechen nach der einmaligen Key-Extraktion vollständig lokal
+(MQTT). Vorgehen:
+
+1. Lokalen Schlüssel (`local key`) pro Gerät aus dem Meross-Konto ziehen —
+   z. B. mit der HACS-Integration **meross_lan** (aus dem
+   `meross_cloud`-Ökosystem) oder direkt über die Meross-API.
+2. Schlüssel in der openhome-Config hinterlegen; danach steuert openhome
+   die Geräte direkt per lokalem MQTT — die Meross-Cloud ist nur noch für
+   Firmware-Updates relevant und kann per Firewall/DNS blockiert werden.
+
+### Tuya (12 von 17 Geräten mit Port 6668, plus 1 ESP-Gerät)
+
+Neuere Tuya-Firmware exponiert das **Lokale-Netzwerk-Protokoll auf TCP
+6668**. Voraussetzung pro Gerät ist der **Local-Key**:
+
+1. Local-Keys einmalig aus dem Tuya-Cloud-Konto extrahieren — z. B. mit der
+   HACS-Integration **tuya_local** (Nachfolger von LocalTuya) oder über die
+   Tuya-IoT-Platform-API.
+2. Keys in der openhome-Konfiguration hinterlegen; der `tuya`-Treiber
+   spricht die Geräte danach lokal (verschlüsselter Handshake auf 6668).
+3. Optional: Tuya-Cloud-Domains per DNS-Sinkhole/VLAN blocken — die Geräte
+   bleiben lokal funktionsfähig und verlieren nur OTA-Updates.
+
+Die **5 Tuya-Geräte ohne Port 6668** (`.29 .41 .46 .59 .62`, ältere
+Firmware) sind cloud-pflichtig und werden **nicht** gesteuert — ein
+Firmware-Update via Smart-Life-App könnte die lokale API jedoch öffnen.
+
+## Nicht lokal steuerbar
+
+Alle Geräte, die openhome **nicht** steuert (Cloud-zwingend, Identität unklar
+oder eigener Integration überlassen), sind vollständig mit Begründung in
+**[`docs/EXCLUSIONS.md`](docs/EXCLUSIONS.md)** dokumentiert: 10× Echo,
+Smart-TV/Fire TV, Dreame, Orbit, DREO, BroadLink, SMARTFOX, unbekannte
+ESP-Geräte, 5× Tuya-Cloud-only, ein Smartphone sowie BL-NET/Samsung-AC/WINET
+(eigene Integrationen `ta_blnet` / `samsung_ac_local` / `winet`).
+
+## Entwicklung & Tests
+
+```bash
+# Tests (benötigt pytest; PyYAML optional — sonst Skip der Inventory-Tests)
+cd openhome
+python3 -m pytest tests -q
+
+# inventory.yaml aus dem Audit-JSON neu erzeugen
+python3 scripts/build_inventory.py                       # Default: /tmp/netaudit/devices_final.json
+python3 scripts/build_inventory.py pfad/zu/audit.json -o devices/inventory.yaml
+```
+
+Konventionen:
+
+- Code und Docstrings **englisch**, Doku **deutsch**.
+- Treiber-Module dürfen **kein `homeassistant` auf Modulebene** importieren
+  (laden auch ohne HA), optionale Pakete lazy innerhalb der Methoden.
+- Neue Familie = Eintrag in `const.FAMILIES` + Modul in `drivers/` +
+  Mapping-Regel in `scripts/build_inventory.py`.
+- Keine Secrets im Repo: keine Passwörter, Keys oder Konten in Doku,
+  Inventar oder Tests (dafür gibt es einen [Test](tests/test_inventory.py)).
+
+## Limitationen
+
+- **Inventar ist ein Snapshot** des Audits vom 26.12.2026. DHCP-Adressen
+  können sich ändern; Discovery und `probe()` gleichen das laufend aus,
+  das Basis-Inventar selbst muss per Skript neu erzeugt werden.
+- **Keine Cloud-Steuerung** — by design. Geräte, die ohne Cloud nicht
+  funktionieren, bleiben außen vor (siehe `docs/EXCLUSIONS.md`).
+- **Tuya:** 5 von 17 Geräten sind cloud-pflichtig (kein Port 6668);
+  lokaler Betrieb der übrigen setzt einen einmalig extrahierten Local-Key
+  voraus.
+- **Meross:** ohne einmalige Key-Extraktion keine lokale Ansteuerung.
+- **BL-NET, Samsung-Klimagerät, WiNET-Ofen** werden von ihren bestehenden
+  Integrationen (`ta_blnet`, `samsung_ac_local`, `winet`) betreut und
+  sind in der Inventory mit Familie `""` als „nicht durch openhome
+  gesteuert" markiert.
+- **Unbekannte ESP-Geräte** (`.23 .47 .156`) sind nicht zugeordnet und
+  werden erst nach Klärung der Identität betrachtet.
+- Einzelne Treiber/Punkte können read-only sein (z. B. reine Sensorik);
+  `async_command` wirft dann `NotImplementedError`.
+
+---
+
+*Lizenziert wie im Repository angegeben. Audit-Grundlage:
+`netzwerk-audit.md` (192.168.1.0/24, 26.12.2026).*

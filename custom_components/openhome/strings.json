@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "OpenHome (Local) einrichten",
+        "description": "OpenHome discovers and controls locally manageable devices in your LAN. Devices that require a vendor cloud are listed but not controlled.",
+        "data": {
+          "subnet": "Subnet (z. B. 192.168.1.0/24)",
+          "scan_interval": "Scan-Intervall in Sekunden",
+          "enabled_families": "Aktive Gerätefamilien",
+          "ignored_ips": "Ignorierte IPs (Komma-getrennt)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "OpenHome ist bereits eingerichtet — es wird nur eine Instanz benötigt."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "OpenHome (Local) anpassen",
+        "data": {
+          "subnet": "Subnet (z. B. 192.168.1.0/24)",
+          "scan_interval": "Scan-Intervall in Sekunden",
+          "enabled_families": "Aktive Gerätefamilien",
+          "ignored_ips": "Ignorierte IPs (Komma-getrennt)"
+        }
+      }
+    }
+  },
+  "services": {
+    "scan_now": {
+      "name": "Jetzt scannen",
+      "description": "Löst sofort einen Discovery- und Poll-Zyklus aus (statt bis zum nächsten Intervall zu warten)."
+    }
+  }
+}

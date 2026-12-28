@@ -1,0 +1,8 @@
+{
+  "name": "OpenHome (Local)",
+  "documentation": "https://github.com/WieserJulian/openhome",
+  "readme": "README.md",
+  "homeassistant": "2025.1.0",
+  "version": "0.1.0",
+  "render_readme": true
+}

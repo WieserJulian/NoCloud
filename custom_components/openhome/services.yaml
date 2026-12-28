@@ -1,0 +1,6 @@
+scan_now:
+  name: Jetzt scannen
+  description: >-
+    Löst sofort einen Discovery- und Poll-Zyklus aus (statt bis zum nächsten
+    Intervall zu warten).
+  fields: {}
