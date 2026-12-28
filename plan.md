@@ -1,6 +1,6 @@
 # openhome — Plan: Status & Todos
 
-Stand: 26.12.2026 · Projekt: `/home/wiju/dev/HomeAssistant/openhome`
+Stand: 28.12.2026 · Projekt: `/home/wiju/dev/HomeAssistant/openhome`
 
 Hub-artige Home-Assistant-Custom-Integration, die die beim Netzwerk-Audit
 (`netzwerk-audit.md`, 108 Geräte in 192.168.1.0/24) gefundenen Geräte
@@ -44,6 +44,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - `compileall` sauber, alle JSONs validiert
 - Smoke: Inventory lädt, Hub mit 7 Treibern konstruierbar, **68 pollbare Geräte**, keine Familie ohne Treiber
 - Integrationsschlichter erledigt: Climate-Key-Mapping (`hvac_mode`→`climate:main`), Inventory-Wrapper im Registry, Manifest-Requirements
+- Repo initialisiert (28.12.2026): `main`, erster Commit `42d38f9`, CI-Workflow `tests.yml` (compileall + pytest, Python 3.12), `CODEOWNERS`/`requirements_test.txt` angelegt
 
 ### Nicht von openhome gesteuert (bewusst)
 - `.151` BL-NET → `ta_blnet`, `.125` Samsung AC → `samsung_ac_local`, `.126` WiNET → `winet` (eigene Integrationen)
@@ -74,14 +75,14 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - [ ] Entity-Namen/Icons/Units im UI durchgehen, fehlende `device_class`/`state_class` nachziehen
 
 ### Code-Qualität / Features (offen)
-- [ ] Git-Init + erster Commit (Projekt liegt noch nicht im Repo; Konvention der Nachbarprojekte: `.git` + CODEOWNERS `@WieserJulian`)
+- [x] Git-Init + erster Commit (Branch `main` wie Nachbarprojekte; Commit `42d38f9`; `.gitignore`, `.github/CODEOWNERS` → `@WieserJulian`, `requirements_test.txt`; lokale Agent-Config `.opencode/`/`opencode.jsonc` ignoriert)
 - [ ] mDNS/SSDP-Discovery ergänzen (aktuell nur TCP-Scan; z.B. Shelly/FRITZ!Box advertise)
 - [ ] Entity-Lebenszyklus: aktuell werden entfallene Entities nie entfernt (bewusst, stabile IDs) — optional „entfernen nach N Zyklen offline"
 - [ ] Tuya: DP-Typ-Abdeckung für exotische Typen (enum-Bereiche, Text-Felder) erweitern
 - [ ] Climate: Dyson-MQTT mit extrahierten Credentials + Miele-Auth-Flowvertiefung (falls lokal möglich)
 - [ ]infra: APC via SNMP (statt HTTP-Scrape) falls NUT-Karte es erlaubt; TP-Link nur falls Protokoll-Firmware alt genug
 - [ ] HA-Tests mit `pytest-homeassistant-custom-component` (echte Integration-Tests für config_flow/platforms — aktuell nur Pure-Logic getestet)
-- [ ] CI (GitHub Actions: compileall + pytest) analog zu den Nachbarprojekten
+- [x] CI (GitHub Actions: compileall + pytest) analog zu den Nachbarprojekten (`.github/workflows/tests.yml`, Python 3.12, `PYTHONPATH=. pytest`)
 - [ ] README um real getestete Status-Spalte ergänzen (nach LAN-Verifikation)
 
 ### Backlog (Ideen)
