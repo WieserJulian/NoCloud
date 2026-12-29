@@ -1,4 +1,4 @@
-"""Button platform for OpenHome."""
+"""Button platform for NoCloud."""
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity

@@ -769,7 +769,7 @@ class InfraDriver(BaseDriver):
         if subtype == SUB_BLNET:
             device.attrs["openhome_local_note"] = (
                 "BL-NET/Geraet wird von der bestehenden ta_blnet-Integration "
-                "verwaltet — kein OpenHome-Driver (siehe docs/families/infra.md)."
+                "verwaltet — kein NoCloud-Driver (siehe docs/families/infra.md)."
             )
             return False
         if subtype == SUB_SYNOLOGY:

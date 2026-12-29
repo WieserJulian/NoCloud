@@ -1,4 +1,4 @@
-"""Polling engine for OpenHome: discovery + family drivers + entity store.
+"""Polling engine for NoCloud: discovery + family drivers + entity store.
 
 The engine runs one cycle every ``scan_interval`` seconds:
 
@@ -129,7 +129,7 @@ class HubEngine:
             except asyncio.CancelledError:
                 raise
             except Exception:  # noqa: BLE001 - the loop must survive errors
-                _LOGGER.exception("OpenHome scan cycle failed")
+                _LOGGER.exception("NoCloud scan cycle failed")
             try:
                 await asyncio.wait_for(self._stop.wait(), self.scan_interval)
             except asyncio.TimeoutError:
@@ -160,7 +160,7 @@ class HubEngine:
             try:
                 self._on_update()
             except Exception:  # noqa: BLE001 - a broken listener must not kill the cycle
-                _LOGGER.exception("OpenHome update listener failed")
+                _LOGGER.exception("NoCloud update listener failed")
         return changed
 
     async def _run_discovery(self) -> bool:
@@ -425,4 +425,4 @@ class HubEngine:
             try:
                 listener()
             except Exception:  # noqa: BLE001
-                _LOGGER.exception("OpenHome listener failed")
+                _LOGGER.exception("NoCloud listener failed")

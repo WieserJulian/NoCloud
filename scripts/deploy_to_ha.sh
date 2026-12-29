@@ -39,4 +39,4 @@ else
   echo "==> deployed to $HOST:$TARGET/custom_components/openhome_local/"
 fi
 
-echo "==> Done. Restart Home Assistant, then add 'OpenHome (Local)' via the UI."
+echo "==> Done. Restart Home Assistant, then add 'NoCloud' via the UI."

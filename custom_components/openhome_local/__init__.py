@@ -1,4 +1,4 @@
-"""The OpenHome (Local) integration.
+"""The NoCloud integration.
 
 Hub-style integration that discovers and manages *locally controllable* IoT
 devices on the LAN. Cloud-only devices are listed in the inventory but never
@@ -125,7 +125,7 @@ async def _unregister_services(hass) -> None:
 
 
 async def async_setup_entry(hass, entry):
-    """Set up OpenHome from a config entry."""
+    """Set up NoCloud from a config entry."""
     # lazy import: voluptuous ships with Home Assistant, but this package
     # must stay importable without it (see module docstring)
     import voluptuous as vol
@@ -318,7 +318,7 @@ async def async_setup_entry(hass, entry):
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _LOGGER.info(
-        "OpenHome started: %d devices in inventory, families=%s",
+        "NoCloud started: %d devices in inventory, families=%s",
         len(hub.registry),
         ", ".join(hub.families) or "(none)",
     )
@@ -326,7 +326,7 @@ async def async_setup_entry(hass, entry):
 
 
 async def async_unload_entry(hass, entry):
-    """Unload OpenHome, stop the hub and unregister the services."""
+    """Unload NoCloud, stop the hub and unregister the services."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         # services first: no new calls may reach a stopping hub (H1)

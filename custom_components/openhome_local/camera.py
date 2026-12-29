@@ -1,4 +1,4 @@
-"""Camera platform for OpenHome.
+"""Camera platform for NoCloud.
 
 Renders ``EntityType.CAMERA`` entities. Drivers are expected to provide:
 

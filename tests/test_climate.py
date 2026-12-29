@@ -1,4 +1,4 @@
-"""Offline tests for the OpenHome climate driver.
+"""Offline tests for the NoCloud climate driver.
 
 No network access: Modbus traffic is simulated with synthetic byte
 frames over fake asyncio streams, MQTT via a monkeypatched

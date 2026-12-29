@@ -1,4 +1,4 @@
-"""Offline stub-based tests for the OpenHome camera PLATFORM (``camera.py``).
+"""Offline stub-based tests for the NoCloud camera PLATFORM (``camera.py``).
 
 Home Assistant is NOT installed in the test env. The HA modules that
 ``camera.py`` imports (``homeassistant.components.camera``,

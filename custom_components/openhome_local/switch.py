@@ -1,4 +1,4 @@
-"""Switch platform for OpenHome."""
+"""Switch platform for NoCloud."""
 from __future__ import annotations
 
 from homeassistant.components.switch import SwitchEntity

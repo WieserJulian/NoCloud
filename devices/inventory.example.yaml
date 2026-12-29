@@ -1,4 +1,4 @@
-# OpenHome (Local) device inventory — EXAMPLE FILE with FICTIONAL devices.
+# NoCloud device inventory — EXAMPLE FILE with FICTIONAL devices.
 #
 # The integration does NOT require an inventory file: on setup it scans the
 # configured subnet, discovers devices via fingerprinting and adopts them

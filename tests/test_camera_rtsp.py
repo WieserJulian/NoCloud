@@ -1,4 +1,4 @@
-"""Offline unit tests for the OpenHome camera RTSP driver.
+"""Offline unit tests for the NoCloud camera RTSP driver.
 
 These tests run in a plain Python environment WITHOUT Home Assistant and
 WITHOUT any network access. All network calls (TCP probe, snapshot HTTP) are

@@ -1,4 +1,4 @@
-"""Offline unit tests for the OpenHome energy driver (Fronius + KEBA).
+"""Offline unit tests for the NoCloud energy driver (Fronius + KEBA).
 
 No network access anywhere: all HTTP goes through a monkeypatched
 ``_get_json`` choke point, Modbus framing is tested against fake in-memory

@@ -1,4 +1,4 @@
-"""Data models for OpenHome devices and entities."""
+"""Data models for NoCloud devices and entities."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -7,7 +7,7 @@ from typing import Any
 
 
 class EntityType(str, Enum):
-    """HA entity domains OpenHome can render."""
+    """HA entity domains NoCloud can render."""
 
     SENSOR = "sensor"
     SWITCH = "switch"
@@ -21,7 +21,7 @@ class EntityType(str, Enum):
 
 @dataclass
 class OpenHomeDevice:
-    """A single LAN device known to OpenHome (from inventory + discovery)."""
+    """A single LAN device known to NoCloud (from inventory + discovery)."""
 
     ip: str
     mac: str = ""

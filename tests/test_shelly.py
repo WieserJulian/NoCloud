@@ -1,4 +1,4 @@
-"""Offline tests for the OpenHome Shelly driver.
+"""Offline tests for the NoCloud Shelly driver.
 
 All HTTP access is mocked: the driver funnels every request through
 ``ShellyDriver._request_json``, which the tests replace with a fake.

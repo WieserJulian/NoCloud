@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build devices/inventory.yaml for the OpenHome (Local) integration.
+"""Build devices/inventory.yaml for the NoCloud integration.
 
 Reads the network-audit export (default: /tmp/netaudit/devices_final.json)
-and maps every device to an OpenHome family according to the vendor/model
+and maps every device to a NoCloud family according to the vendor/model
 rules documented in README.md. Cloud-only or unidentifiable devices are kept
 in the inventory with ``local: false`` plus a reason; they are documented in
-docs/EXCLUSIONS.md and are NOT controlled by OpenHome.
+docs/EXCLUSIONS.md and are NOT controlled by NoCloud.
 
 Usage:
     python3 scripts/build_inventory.py [SOURCE_JSON] [-o OUTPUT_YAML]
@@ -209,7 +209,7 @@ def dump_yaml(devices: list[dict], source: str) -> str:
     except ImportError:
         return _dump_yaml_manual(meta, devices)
     header = (
-        "# OpenHome (Local) device inventory — generated, do not edit by hand.\n"
+        "# NoCloud device inventory — generated, do not edit by hand.\n"
         "# Regenerate with: python3 scripts/build_inventory.py\n"
         "# Schema: custom_components/openhome_local/models.py::OpenHomeDevice\n"
     )
@@ -236,7 +236,7 @@ def _q(s: str) -> str:
 def _dump_yaml_manual(meta: dict, devices: list[dict]) -> str:
     """Minimal YAML emitter used when PyYAML is not installed."""
     lines = [
-        "# OpenHome (Local) device inventory — generated, do not edit by hand.",
+        "# NoCloud device inventory — generated, do not edit by hand.",
         "# Regenerate with: python3 scripts/build_inventory.py",
         "# Schema: custom_components/openhome_local/models.py::OpenHomeDevice",
         "meta:",

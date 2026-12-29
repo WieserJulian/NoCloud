@@ -1,4 +1,4 @@
-"""Config flow for the OpenHome (Local) integration."""
+"""Config flow for the NoCloud integration."""
 from __future__ import annotations
 
 import ipaddress
@@ -97,7 +97,7 @@ class OpenHomeConfigFlow(ConfigFlow, domain=DOMAIN):
                 user_input[CONF_IGNORED_IPS] = _parse_ignored_ips(
                     user_input.get(CONF_IGNORED_IPS, "")
                 )
-                return self.async_create_entry(title="OpenHome (Local)", data=user_input)
+                return self.async_create_entry(title="NoCloud", data=user_input)
 
         return self.async_show_form(
             step_id="user",

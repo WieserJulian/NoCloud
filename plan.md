@@ -1,6 +1,6 @@
-# OpenHome (Local) — Plan: Status & Todos
+# NoCloud (Domain `openhome_local`) — Plan: Status & Todos
 
-Stand: 28.12.2026 (v0.2.1 — Domain-Wechsel `openhome` → `openhome_local`)
+Stand: 28.12.2026 (v0.2.2 — Rebrand: Display-Name „NoCloud"; Domain `openhome_local` + Repo-Name unverändert)
 
 Hub-artige Home-Assistant-Custom-Integration, die die beim Netzwerk-Audit
 (108 Geräte in 192.168.1.0/24, 26.12.2026) gefundenen Geräte
@@ -9,7 +9,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 
 ---
 
-## ✅ Status: fertig (v0.2.1 — Domain-Wechsel + Release)
+## ✅ Status: fertig (v0.2.2 — Rebrand „NoCloud" + Release)
 
 ### Kern (Pure Logic, ohne HA-Import testbar)
 | Datei | Inhalt |
@@ -56,7 +56,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - Integrationsschlichter erledigt: Climate-Key-Mapping (`hvac_mode`→`climate:main`), Inventory-Wrapper im Registry, Manifest-Requirements
 - Repo initialisiert (28.12.2026): `main`, erster Commit `42d38f9`, CI-Workflow `tests.yml` (compileall + pytest, Python 3.12), `CODEOWNERS`/`requirements_test.txt` angelegt
 
-### Nicht von OpenHome (Local) gesteuert (bewusst)
+### Nicht von NoCloud gesteuert (bewusst)
 - BL-NET → `ta_blnet`, Samsung AC → `samsung_ac_local`, WiNET-Ofen → `winet` (eigene Integrationen)
 - 37 Cloud-only-Geräte (Echo ×10, Smart-TV, Fire TV, Dreame, Orbit, DREO ×2, BroadLink, SMARTFOX, ESP ×3, Smartphone, Tuya ohne 6668 ×5)
 
@@ -79,6 +79,22 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - **Versions-Bump**: `manifest.json` + `hacs.json` auf **0.2.1**, Tag `v0.2.1`
 - **Migration (dokumentiert in README)**: bestehende Installationen mit alter Domain `openhome` haben verwaiste Config-Entries → Integration entfernen und neu einrichten (übernommene/abgelehnte Geräte gehen verloren, Setup-Sweep findet sie erneut)
 
+### Marken-Entscheidung: Display-Name „NoCloud" ab v0.2.2 (28.12.2026)
+- **Verfahren**: LLM-Council (5 Berater parallel → anonymisierte Peer-Reviews → Chairman-Synthese) zuerst zur Frage „MyOwnCloud", dann zweiter Kandidat „NoCloud" (User-Vorschlag mitten im Council).
+- **„MyOwnCloud": abgelehnt, nicht wieder aufgreifen** — Ethos-Widerspruch (Anti-Cloud-Produkt), Name mehrfach live vergeben (myowncloud.tech, onmyowncloud.com, de.myowncloud), ownCloud-Trademark-Policy verbietet das Mark explizit in Produktnamen.
+- **Council-Befund zu „NoCloud"**: als *Name* schwach — generische Negations-Sprache (GitHub-Topic `nocloud`, `#NoCloud`-Hashtag in der HA-Community), nicht ownable; Kollision mit cloud-init-NoCloud-Datasource. Als *Keyword* (local-first, no cloud) stark. Die Kollisions des Bestandsteils „OpenHome" (openhome.org = UPnP-Audio-Standard, openhome.com = AI-Voice-SDK) wiegt nicht: andere Zielgruppe, keine Trademark-Verflechtung.
+- **User-Entscheid (Override der Council-Empfehlung „kein Rebrand")**: Der Display-Name wird zu **„NoCloud"** — bewusst auf der günstigsten, umkehrbaren Schicht (nur Beschriftung, keine Struktur).
+- **Umfang v0.2.2 (nur Display-Ebene)**: `manifest.json` + `hacs.json` (Name), Config-Flow-UI-Strings (`strings.json` + `translations/de.json`, Key-Sets unverändert), Config-Entry-Titel (`config_flow.py`), Default-Gerätename bei Übernahme („NoCloud <familie> <oktett>"), Log-Meldungen, Code-Doku-Strings, deutsche Prospekt-Doku (README + `docs/`), Skripte, `inventory.example.yaml`.
+- **Technische Identitäten bleiben unverändert**: Domain `openhome_local`, Ordner `custom_components/openhome_local/`, Klassenamen (`OpenHomeDevice`, `OpenHomeHub`, …), Logger, Service-/Event-Namen, Repo-Name WieserJulian/OpenHome. **Keine Migration nötig** — bestehende Config-Entries funktionieren unverändert; nur der alte Entry-Titel bleibt bis zum erneuten Einrichten bestehen.
+- **Entscheidungsregel (aus dem Council, beibehalten)**: nur umbenennen bei Beweis eines Schadens (Trademark-Einwand, echte Nutzerverwirrung), nie aus Präferenz; Domain niemals aus Kosmetikgründen ändern; vor jedem Rename Kandidat und Bestand mit gleicher Strenge prüfen.
+- **Nächster Hebel bleibt Discoverability**: Keywords (local-first, no cloud, #NoCloud) in Repo-Beschreibung/HACS-Tags nutzen; Validierung mit 1–2 echten HA-Community-Nutzern.
+
+### v0.2.2: Rebrand „NoCloud" — Umsetzung & Release (28.12.2026)
+- **Umsetzung** (nur Display-Ebene, ~53 Dateien): Main-Agent (`manifest.json`/`hacs.json` Name + Version 0.2.2, `strings.json`/`translations/de.json` je 4 UI-Strings), Backend-Agent (39 Dateien: Code-Doku-Strings, Log-Meldungen, Config-Entry-Titel, Default-Gerätename, Tests, Skripte, `inventory.example.yaml`), Doku-Agent (9 Dateien: README + `docs/`, inkl. neuer README-Notiz „Namensänderung ab v0.2.2"; `docs/families/infra.md` blieb unverändert — keine Produktname-Vorkommen)
+- **Verifikation (alles grün, eigenständig geprüft)**: 624/624 pytest (~3 s, offline), `compileall` sauber, `bash -n` deploy-Skript OK, JSON-Validierung (Key-Sets strings ≡ de identisch, Versionen konsistent 0.2.2, Domain `openhome_local`, Logger intact), Privacy-Scan (53 geänderte Dateien gegen 108 echte IPs + 106 MACs → 0 Treffer), Sweep: kein eigenständiges „OpenHome" mehr in Code/Tests/Skripten/Docs außer Klassennamen, Schema-Referenzen, Repo-URLs, `cd OpenHome`-Blöcken
+- **Review**: Reviewer-Agent (statisch, ohne Shell) über den kompletten Diff → **Freigabe nach zwei MINOR-Fixes** (beide README): historischer Entry-Titel in der v0.2.1-Migrations-Notiz wiederhergestellt („OpenHome (Local)"), irreführende Formulierung in der v0.2.2-Notiz korrigiert (alter Titel bleibt bis zum erneuten Einrichten bestehen — HA färbt bestehende Entries nicht um). Identitäten, JSON, Tests, Privacy: alles unbeanstandet
+- **Release**: Commit + Tag `v0.2.2` + Push `main` + Tag auf GitHub; `devices/inventory.yaml` bleibt gitignored und unberührt
+
 ---
 
 ## 📋 Todos
@@ -92,7 +108,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
   - [ ] Synology (3 NAS): `dsm_user`/`dsm_pass`; UniFi: `unifi_token`; FRITZ!Box: `fritz_user`/`fritz_pass`
   - [ ] Luxtronik: `luxtronik_registers` (mode/set_temp-Leseregel + optionale Schreib-Register)
   - [ ] Dyson: auth nur wenn Credential-Extraktion gelingt — sonst bleibt es read-only/unavailable (ehrlich dokumentiert)
-- [ ] **Deployen**: `scripts/deploy_to_ha.sh <HA_CONFIG_DIR> [user@host]` oder als HACS-Repo einbinden → HA-Neustart → „OpenHome (Local)" in der UI einrichten
+- [ ] **Deployen**: `scripts/deploy_to_ha.sh <HA_CONFIG_DIR> [user@host]` oder als HACS-Repo einbinden → HA-Neustart → „NoCloud" in der UI einrichten
 
 ### Erste echte Tests (nach Deploy, im LAN)
 - [ ] Discovery-Smoke: Subnetz-Scan findet die inventarisierten hosts (Ports-Match vs. Audit)

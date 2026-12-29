@@ -1,15 +1,15 @@
-# Ausgeschlossen: Cloud-only & nicht durch OpenHome (Local) gesteuerte Geräte
+# Ausgeschlossen: Cloud-only & nicht durch NoCloud gesteuerte Geräte
 
 *Stand: Netzwerk-Audit 192.168.1.0/24 vom 26.12.2026 (108 Geräte).*
 
-**Prinzip von OpenHome (Local):** Nur Geräte, die **wahr lokal steuerbar** sind, werden
+**Prinzip von NoCloud:** Nur Geräte, die **wahr lokal steuerbar** sind, werden
 angesteuert. Geräte, die zwingend eine Hersteller-Cloud benötigen (oder deren
 Identität unklar ist), werden in `devices/inventory.yaml` mit `local: false`
-und Begründung geführt — **steuerungstechnisch fassen sie OpenHome (Local) nicht an**.
+und Begründung geführt — **steuerungstechnisch fassen sie NoCloud nicht an**.
 Dieses Dokument ist die vollständige Liste dieser Geräte (ohne die
 gerät-spezifischen Adressdaten — die stehen nur in der lokalen Inventory).
 
-Legende: `local: false` in der Inventory bedeutet „von OpenHome (Local) nicht
+Legende: `local: false` in der Inventory bedeutet „von NoCloud nicht
 gesteuert“. Der Grund steht jeweils im Feld `cloud_only_reason` bzw. in den
 `notes` der Inventory.
 
@@ -29,7 +29,7 @@ gesteuert“. Der Grund steht jeweils im Feld `cloud_only_reason` bzw. in den
 | Unbekannte ESP-Geräte | 3 | Identität unklar |
 | Tuya cloud-only (ältere FW) | 5 | kein lokaler Port 6668 |
 | Smartphone | 1 | privates Endgerät, keine Integration |
-| Eigene Integrationen (lokal) | 3 | werden von OpenHome (Local) nicht gesteuert |
+| Eigene Integrationen (lokal) | 3 | werden von NoCloud nicht gesteuert |
 | Sonstige, nicht zugeordnet | 10 | keine passende Familie / prüfen |
 
 ---
@@ -50,7 +50,7 @@ bewusst entscheiden, ggf. eigenes VLAN.
 Ein Samsung Smart-TV mit den Ports 7000/8080/9999 für Casting sowie ein
 Amazon Fire TV/Android-Gerät mit Amazon-/Android-Diensten. Zwar
 existieren lokale Casting-Ports, aber die Geräte sind auf
-Cloud-Dienste (Alexa/Mirroring/Android) angewiesen — OpenHome (Local) steuert sie
+Cloud-Dienste (Alexa/Mirroring/Android) angewiesen — NoCloud steuert sie
 nicht.
 
 ## 3. Dreame (Familie `dreame`, 1 Gerät)
@@ -105,10 +105,10 @@ Inventory-Eintrag würde auf `local: true` wechseln).
 Ein privates Endgerät mit randomisierter MAC („Private Address“,
 iOS/Android) — kein Integrations-Kandidat.
 
-## 11. Geräte eigener Integrationen (lokal, aber NICHT durch OpenHome (Local))
+## 11. Geräte eigener Integrationen (lokal, aber NICHT durch NoCloud)
 
 Diese Geräte sind lokal steuerbar, werden aber von bestehenden,
-spezialisierten Integrationen betreut — OpenHome (Local) lässt sie bewusst in Ruhe
+spezialisierten Integrationen betreut — NoCloud lässt sie bewusst in Ruhe
 (Familie `""`, `local: true`, die eigene Integration ist in den `notes`
 vermerkt):
 
@@ -120,14 +120,14 @@ vermerkt):
 
 ## 12. Sonstige Geräte ohne Familie (nicht zugeordnet)
 
-Technisch meist lokal, aber keiner Familie von OpenHome (Local) zugeordnet — in der
+Technisch meist lokal, aber keiner Familie von NoCloud zugeordnet — in der
 Inventory mit `local: false`, Grund „unzugeordnet/pruefen“ geführt. Im
 Einzelnen: eine Debian-Server-VM (keine IoT-Funktion), ein Industrie-Gerät
 mit Hi-Link-HLK-RM08K-WiFi-Zusatzmodul (zuordnen), ein Fanvil-VoIP-Telefon
 bzw. Gateway (SIP-Telefonie lokal — eigene Zuständigkeit), ein
 Internetradio mit Frontier-Silicon-Module (braucht Streaming-Dienste,
 cloud-abhängig), zwei Drucker (HP LaserJet M476dw bzw. HP OfficeJet Pro
-9720e — lokaler Druck möglich, kein Bedarf an OpenHome (Local)), ein offline
+9720e — lokaler Druck möglich, kein Bedarf an NoCloud), ein offline
 TP-Link-Gerät (alle Ports geschlossen — Identität klären), ein
 MOBILE-ALERTS-Gateway V1.50.00 (GSM/SMS-Gateway, Web-UI lokal —
 IP-Konflikt prüfen), ein IBM-Rackserver (System x) mit IMM

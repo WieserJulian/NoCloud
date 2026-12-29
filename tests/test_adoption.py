@@ -43,7 +43,7 @@ def test_build_defaults():
     device = build_adopted_device("192.168.1.177", "shelly", known_families=KNOWN)
     assert device["ip"] == "192.168.1.177"
     assert device["family"] == "shelly"
-    assert device["name"] == "OpenHome shelly 177"
+    assert device["name"] == "NoCloud shelly 177"
     assert device["local"] is True
     assert device["ports"] == []
     assert device["attrs"] == {}
@@ -256,7 +256,7 @@ def test_apply_adoptions_into_registry():
     device = registry.get("192.168.1.177")
     assert device is not None
     assert device.family == "shelly"
-    assert device.name == "OpenHome shelly 177"
+    assert device.name == "NoCloud shelly 177"
     assert device.local is True
     assert len(registry) == 1
 

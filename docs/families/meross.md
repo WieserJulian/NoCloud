@@ -15,7 +15,7 @@ Meross-Geräte sprechen ein eigenes MQTT-Protokoll, bei dem pro Gerät ein **lok
 
 1. Gerät einmalig korrekt in die **Meross-App** (bzw. HA-HACS-Integration `meross_lan`) einrichten — sie holt den Key aus der Cloud.
 2. Den `local_key` aus der Integrations-Konfiguration/dem Gerätedatensatz auslesen (bei `meross_lan` z. B. über den Service *dump device info* bzw. den Config-Entry-Daten).
-3. Den Key in OpenHome (Local) pro Gerät hinterlegen: `device.attrs["local_key"] = "<schlüssel>"`.
+3. Den Key in NoCloud pro Gerät hinterlegen: `device.attrs["local_key"] = "<schlüssel>"`.
 
 **Danach ist keine Cloud mehr nötig** — Polling und Schalten laufen ausschließlich im LAN. Die Cloud wird nur für die Extraktion (und Firmware-OTA) gebraucht.
 
@@ -33,7 +33,7 @@ Optionale attrs:
 Die bestehende HA-Community-Integration **`meross_lan`** (HACS) kann und darf weiter existieren — beide Integrationen nutzen dasselbe lokale Protokoll. **Aber:**
 
 - **Nicht dasselbe Gerät parallel von beiden Integrationen schalten/ steuern.** Mehrere MQTT-Clients sind zwar möglich, aber Doppel-Steuerung führt zu verwirrendem Zustandschaos und kann Geräte-Watchdogs stören.
-- Empfohlene Aufteilung: entweder `meross_lan` behält die Geräte und OpenHome (Local) pollt nur read-only, **oder** OpenHome (Local) übernimmt die Geräte und `meross_lan` wird für diese Geräte deaktiviert/entfernt.
+- Empfohlene Aufteilung: entweder `meross_lan` behält die Geräte und NoCloud pollt nur read-only, **oder** NoCloud übernimmt die Geräte und `meross_lan` wird für diese Geräte deaktiviert/entfernt.
 - Der `local_key` muss in beiden Integrationen konsistent sein (derselbe Key schadet nicht; unterschiedliche Keys nach Cloud-Reset schon).
 
 ## Protokoll (Kurzfassung)

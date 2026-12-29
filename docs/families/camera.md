@@ -47,10 +47,10 @@ Eine der Dahua-Kameras hat eine **defekte ONVIF-Implementierung**: In Home Assis
 - Der Treiber markiert die betroffene Kamera in `device.attrs` mit `onvif_broken=True` (Konstante `ONVIF_BROKEN_IPS` in `camera_rtsp.py`; die Konstante wird **leer** ausgeliefert — echte Geräte-IPs sind benutzerspezifisch. Die betroffene IP in der eigenen Installation eintragen).
 - Langfristig: Kamera neu konfigurieren bzw. Firmware aktualisieren, dann ist auch ONVIF wieder möglich.
 
-## Live-Bilder: Camera-Entity von OpenHome (Local) und Alternativen
+## Live-Bilder: Camera-Entity von NoCloud und Alternativen
 
 Der Treiber liefert eine echte **Camera-Entity** (`camera:main`): die
-Die `camera`-Plattform von OpenHome (Local) setzt deren Stream-Quelle beim Setup per
+Die `camera`-Plattform von NoCloud setzt deren Stream-Quelle beim Setup per
 bedarfsgerecht gebauter, vollständiger RTSP-URL (mit Credentials) — die
 Credentials bleiben dabei aus Attributes/Recorder fern. Für besondere
 Fälle bleiben lokale Alternativen:

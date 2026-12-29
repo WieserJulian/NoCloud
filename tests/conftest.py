@@ -1,4 +1,4 @@
-"""Pytest configuration for OpenHome tests.
+"""Pytest configuration for NoCloud tests.
 
 Adds the project root to ``sys.path`` so tests can import
 ``custom_components.openhome_local.*`` as a namespace package. Driver modules are

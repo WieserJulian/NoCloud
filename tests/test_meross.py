@@ -1,4 +1,4 @@
-"""Offline unit tests for the OpenHome Meross driver.
+"""Offline unit tests for the NoCloud Meross driver.
 
 No network access and no real ``paho-mqtt``: every I/O boundary sits in
 two small driver methods (``_tcp_probe`` and ``_mqtt_exchange``) which

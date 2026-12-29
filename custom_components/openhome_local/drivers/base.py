@@ -1,4 +1,4 @@
-"""Base driver class for OpenHome family drivers.
+"""Base driver class for NoCloud family drivers.
 
 A *driver* handles one device family (Shelly, Meross, Tuya, ...). The hub
 creates one driver instance per enabled family and calls its methods per
@@ -33,7 +33,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class BaseDriver(ABC):
-    """Base class for all OpenHome family drivers."""
+    """Base class for all NoCloud family drivers."""
 
     #: family id (must match a key in const.FAMILIES); set by subclass
     family: ClassVar[str] = ""

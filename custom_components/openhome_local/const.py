@@ -1,9 +1,9 @@
-"""Constants for the OpenHome (Local) integration.
+"""Constants for the NoCloud integration.
 
-OpenHome is a hub-style Home Assistant integration that discovers and manages
+NoCloud is a hub-style Home Assistant integration that discovers and manages
 *locally controllable* IoT devices on the LAN. Devices that fundamentally
 require a vendor cloud (e.g. Amazon Echo, Dreame, SMARTFOX) are listed in the
-inventory but flagged ``local=False`` and are NOT controlled by OpenHome — they
+inventory but flagged ``local=False`` and are NOT controlled by NoCloud — they
 are documented in ``docs/EXCLUSIONS.md`` instead.
 
 Family ids used across the codebase:
@@ -34,7 +34,7 @@ INVENTORY_RELPATH: Final = "devices/inventory.yaml"
 
 # --- family registry -------------------------------------------------------
 # id -> (friendly name, truly-local-capable?, notes)
-# ``local`` False => cloud-only; OpenHome will not try to control it.
+# ``local`` False => cloud-only; NoCloud will not try to control it.
 FAMILIES: Final[dict[str, dict]] = {
     "shelly": {
         "name": "Shelly",

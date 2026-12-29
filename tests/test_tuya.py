@@ -1,4 +1,4 @@
-"""Offline unit tests for the OpenHome Tuya driver + key-extraction script.
+"""Offline unit tests for the NoCloud Tuya driver + key-extraction script.
 
 Everything here is synthetic: a small device-side protocol emulator
 (:class:`FakeTuyaDevice`) speaks the real 55AA wire protocol over in-memory

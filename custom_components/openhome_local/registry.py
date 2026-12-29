@@ -1,4 +1,4 @@
-"""Device registry for OpenHome.
+"""Device registry for NoCloud.
 
 Loads the bundled YAML inventory (built by ``scripts/build_inventory.py``
 from the network audit) and keeps track of live state (online/discovered)

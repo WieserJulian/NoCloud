@@ -1,4 +1,4 @@
-"""Sensor platform for OpenHome."""
+"""Sensor platform for NoCloud."""
 from __future__ import annotations
 
 from homeassistant.components.sensor import (

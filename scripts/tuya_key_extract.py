@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Extract Tuya device IDs + local keys for the OpenHome integration.
+"""Extract Tuya device IDs + local keys for the NoCloud integration.
 
 Why this exists
 ---------------
-OpenHome controls Tuya devices fully locally via TCP port 6668. That
+NoCloud controls Tuya devices fully locally via TCP port 6668. That
 requires two per-device secrets that are NOT advertised on the LAN:
 
 * ``device_id``  — 16-20 char device id (also called gwId)

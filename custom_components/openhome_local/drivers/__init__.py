@@ -1,4 +1,4 @@
-"""Driver registry for OpenHome family drivers.
+"""Driver registry for NoCloud family drivers.
 
 Each family driver lives in its own module and exposes a module-level ``DRIVER``
 class (a ``BaseDriver`` subclass). Imports are lazy + defensive so the core
@@ -40,7 +40,7 @@ def get_driver(family: str) -> BaseDriver | None:
     try:
         mod = importlib.import_module(f".{mod_name}", __name__)
     except ImportError as err:  # pragma: no cover - depends on optional modules
-        _LOGGER.warning("OpenHome driver %r not available: %s", family, err)
+        _LOGGER.warning("NoCloud driver %r not available: %s", family, err)
         _CACHE[family] = None
         return None
 

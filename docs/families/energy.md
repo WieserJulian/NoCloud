@@ -2,7 +2,7 @@
 
 Driver: `custom_components/openhome_local/drivers/energy.py` (`DRIVER = EnergyDriver`)
 
-OpenHome (Local) steuert alle Geräte dieser Familie **vollständig lokal** über HTTP im
+NoCloud steuert alle Geräte dieser Familie **vollständig lokal** über HTTP im
 LAN — keine Vendor-Cloud nötig. Der Untertyp (Fronius vs. KEBA) wird per
 `attrs["subtype"]`/`attrs["brand"]` oder Model-/Name-Text erkannt.
 

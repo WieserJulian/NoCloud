@@ -1,4 +1,4 @@
-"""Climate family driver for OpenHome (heat pumps, fans, local HTTP climate).
+"""Climate family driver for NoCloud (heat pumps, fans, local HTTP climate).
 
 One driver handles the whole ``climate`` family. The concrete sub-type is
 detected per device from ``attrs`` / model+name text / vendor / open ports /
@@ -583,7 +583,7 @@ class ClimateDriver(BaseDriver):
         self, device: OpenHomeDevice, values: dict[str, float],
         opt: dict[str, Any],
     ) -> list[OpenHomeEntity]:
-        """Render Luxtronik register values as OpenHome entities."""
+        """Render Luxtronik register values as NoCloud entities."""
         base_name = device.name or device.model or "Luxtronik heat pump"
         mode_configured = "mode" in opt
         mode = None
@@ -986,7 +986,7 @@ class ClimateDriver(BaseDriver):
         subtype = attrs.get("climate_subtype") or self.detect_subtype(device)
         if subtype != "luxtronik":
             raise NotImplementedError(
-                f"climate sub-type {subtype!r} is read-only in OpenHome"
+                f"climate sub-type {subtype!r} is read-only in NoCloud"
             )
         opt = attrs.get("luxtronik_registers") or {}
         port = int(attrs.get("modbus_port") or 502)

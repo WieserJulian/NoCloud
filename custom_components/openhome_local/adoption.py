@@ -170,7 +170,7 @@ def build_adopted_device(
     return {
         "ip": ip_text,
         "family": family,
-        "name": name or f"OpenHome {family} {last_octet}",
+        "name": name or f"NoCloud {family} {last_octet}",
         "local": True,
         "ports": [int(p) for p in ports],
         "attrs": merged_attrs,

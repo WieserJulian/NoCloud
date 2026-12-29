@@ -1,4 +1,4 @@
-"""LAN discovery for OpenHome: concurrent TCP port probing.
+"""LAN discovery for NoCloud: concurrent TCP port probing.
 
 Discovery is intentionally dependency-free (pure ``asyncio``) so it can be
 unit-tested without Home Assistant. It answers two questions per host:

@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "OpenHome (Local) einrichten",
-        "description": "OpenHome discovers and controls locally manageable devices in your LAN. Devices that require a vendor cloud are listed but not controlled.",
+        "title": "NoCloud einrichten",
+        "description": "NoCloud discovers and controls locally manageable devices in your LAN. Devices that require a vendor cloud are listed but not controlled.",
         "data": {
           "subnet": "Subnet (z. B. 192.168.1.0/24)",
           "scan_interval": "Scan-Intervall in Sekunden",
@@ -14,13 +14,13 @@
       }
     },
     "abort": {
-      "single_instance_allowed": "OpenHome ist bereits eingerichtet — es wird nur eine Instanz benötigt."
+      "single_instance_allowed": "NoCloud ist bereits eingerichtet — es wird nur eine Instanz benötigt."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "OpenHome (Local) anpassen",
+        "title": "NoCloud anpassen",
         "data": {
           "subnet": "Subnet (z. B. 192.168.1.0/24)",
           "scan_interval": "Scan-Intervall in Sekunden",

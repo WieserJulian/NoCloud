@@ -1,7 +1,7 @@
 {
   "domain": "openhome_local",
-  "name": "OpenHome (Local)",
-  "version": "0.2.1",
+  "name": "NoCloud",
+  "version": "0.2.2",
   "documentation": "https://github.com/WieserJulian/OpenHome",
   "codeowners": ["@WieserJulian"],
   "dependencies": [],

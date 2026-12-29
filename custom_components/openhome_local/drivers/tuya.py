@@ -1,4 +1,4 @@
-"""Tuya local protocol driver for OpenHome (TCP port 6668).
+"""Tuya local protocol driver for NoCloud (TCP port 6668).
 
 Wire protocol (reverse engineered; references: ``jasonacox/tinytuya``,
 ``rospogrigio/localtuya``/pytuya, ``ct-Open-Source/tuya-convert``, the
@@ -818,7 +818,7 @@ def _hints_for(name: str) -> tuple[str, str, str]:
 def dp_entities(
     device: OpenHomeDevice, dps: dict, label: str | None = None
 ) -> list[OpenHomeEntity]:
-    """Map a ``{dp: value}`` dict to OpenHome entities.
+    """Map a ``{dp: value}`` dict to NoCloud entities.
 
     Mapping (kept minimal on purpose):
 
@@ -965,7 +965,7 @@ def convert_command(key: str, value: Any) -> tuple[int, Any]:
 
 
 class TuyaDriver(BaseDriver):
-    """OpenHome driver for Tuya devices with local port 6668."""
+    """NoCloud driver for Tuya devices with local port 6668."""
 
     family = "tuya"
     friendly_name = "Tuya (local)"

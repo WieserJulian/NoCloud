@@ -1,4 +1,4 @@
-"""Shelly family driver for the OpenHome integration.
+"""Shelly family driver for the NoCloud integration.
 
 Handles Shelly Gen1/Gen2/Gen3 devices on the local network (port 80,
 fully local — no cloud required):
@@ -107,7 +107,7 @@ def _import_aiohttp():
         import aiohttp  # noqa: PLC0415 - lazy on purpose (HA core dep)
     except ImportError as err:
         raise ShellyDependencyError(
-            "The OpenHome shelly driver requires 'aiohttp'. It is part of "
+            "The NoCloud shelly driver requires 'aiohttp'. It is part of "
             "Home Assistant core; for standalone use run: pip install aiohttp"
         ) from err
     return aiohttp
@@ -279,18 +279,18 @@ class ShellyDriver(BaseDriver):
             if err.status in (401, 403):
                 return _AUTH_REQUIRED
             _LOGGER.debug(
-                "OpenHome shelly: probe %s on %s failed: %s",
+                "NoCloud shelly: probe %s on %s failed: %s",
                 method, device.ip, err,
             )
             return None
         except asyncio.TimeoutError:
             _LOGGER.debug(
-                "OpenHome shelly: probe %s on %s timed out", method, device.ip
+                "NoCloud shelly: probe %s on %s timed out", method, device.ip
             )
             return None
         except Exception as err:  # noqa: BLE001 - probe must never raise
             _LOGGER.debug(
-                "OpenHome shelly: probe %s on %s failed: %s",
+                "NoCloud shelly: probe %s on %s failed: %s",
                 method, device.ip, err,
             )
             return None
@@ -304,7 +304,7 @@ class ShellyDriver(BaseDriver):
         shelly["auth_required"] = True
         device.online = True
         _LOGGER.warning(
-            "OpenHome shelly: %s requires HTTP auth but no credentials are "
+            "NoCloud shelly: %s requires HTTP auth but no credentials are "
             "configured. Provide them via device.attrs['shelly_auth'] = "
             '{"username": ..., "password": ...} (Gen3).',
             device.ip,
@@ -359,15 +359,15 @@ class ShellyDriver(BaseDriver):
             raise
         except ShellyError as err:
             _LOGGER.warning(
-                "OpenHome shelly: poll failed for %s: %s", device.ip, err
+                "NoCloud shelly: poll failed for %s: %s", device.ip, err
             )
         except asyncio.TimeoutError:
             _LOGGER.warning(
-                "OpenHome shelly: poll timed out for %s", device.ip
+                "NoCloud shelly: poll timed out for %s", device.ip
             )
         except Exception as err:  # noqa: BLE001 - update must never raise
             _LOGGER.warning(
-                "OpenHome shelly: unexpected poll error for %s: %s",
+                "NoCloud shelly: unexpected poll error for %s: %s",
                 device.ip, err,
             )
 
@@ -647,7 +647,7 @@ class ShellyDriver(BaseDriver):
                 return
             except ShellyError as legacy_err:
                 _LOGGER.debug(
-                    "OpenHome shelly: legacy relay fallback for %s failed: %s",
+                    "NoCloud shelly: legacy relay fallback for %s failed: %s",
                     device.ip, legacy_err,
                 )
                 raise err from legacy_err
@@ -680,7 +680,7 @@ class ShellyDriver(BaseDriver):
             raise
         except Exception as err:  # noqa: BLE001 - fire and forget
             _LOGGER.warning(
-                "OpenHome shelly: momentary auto-off failed for %s %s: %s",
+                "NoCloud shelly: momentary auto-off failed for %s %s: %s",
                 device.ip, key, err,
             )
 

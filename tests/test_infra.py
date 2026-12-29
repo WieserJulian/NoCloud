@@ -1,4 +1,4 @@
-"""Offline unit tests for the OpenHome infra family driver.
+"""Offline unit tests for the NoCloud infra family driver.
 
 These tests run in a plain Python environment WITHOUT Home Assistant and
 WITHOUT any network access. All I/O (HTTP, TCP, UDP) is mocked at the module

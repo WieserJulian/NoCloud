@@ -1,4 +1,4 @@
-"""OpenHome hub facade: registry + engine + command dispatch + listeners.
+"""NoCloud hub facade: registry + engine + command dispatch + listeners.
 
 This is the object Home Assistant platforms and services talk to. It is
 deliberately free of top-level Home Assistant imports so the core logic can
@@ -164,7 +164,7 @@ class OpenHomeHub:
         """Dispatch a write command to the device's family driver."""
         device = self.registry.get(ip)
         if device is None:
-            raise KeyError(f"Unknown OpenHome device: {ip}")
+            raise KeyError(f"Unknown NoCloud device: {ip}")
         driver = self.engine.driver_for(device.family)
         if driver is None:
             raise NotImplementedError(
@@ -193,4 +193,4 @@ class OpenHomeHub:
             try:
                 listener()
             except Exception:  # noqa: BLE001 - one bad listener must not break others
-                _LOGGER.exception("OpenHome hub listener failed")
+                _LOGGER.exception("NoCloud hub listener failed")

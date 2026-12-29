@@ -1,4 +1,4 @@
-"""Number platform for OpenHome."""
+"""Number platform for NoCloud."""
 from __future__ import annotations
 
 from homeassistant.components.number import NumberEntity, NumberMode

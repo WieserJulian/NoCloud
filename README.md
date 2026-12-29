@@ -1,4 +1,4 @@
-# OpenHome (Local)
+# NoCloud
 
 **Lokale Hub-Integration für Home Assistant** — steuert die IoT-Geräte im
 LAN `192.168.1.0/24` **vollständig lokal**, ohne Hersteller-Cloud.
@@ -9,9 +9,9 @@ LAN `192.168.1.0/24` **vollständig lokal**, ohne Hersteller-Cloud.
 
 ---
 
-## Was ist OpenHome (Local)?
+## Was ist NoCloud?
 
-**OpenHome (Local)** ist eine **Hub-artige Custom-Integration** für Home
+**NoCloud** ist eine **Hub-artige Custom-Integration** für Home
 Assistant mit einer klaren Grundregel:
 
 > **Nur Geräte, die wahr lokal steuerbar sind, werden angesteuert.**
@@ -21,7 +21,7 @@ Die Integration nutzt die Domain `openhome_local` und ist damit ein
 Core eingebaute `openhome`-Integration — beide können koexistieren.
 
 Cloud-pflichtige Geräte (Amazon Echo, Dreame, SMARTFOX, …) werden **bewusst
-nicht** von OpenHome (Local) steuerbar gemacht — sie finden sich in
+nicht** von NoCloud steuerbar gemacht — sie finden sich in
 [`docs/EXCLUSIONS.md`](docs/EXCLUSIONS.md) mit Begründung.
 
 Die Integration wurde aus einem echten Netzwerk-Audit der
@@ -58,7 +58,7 @@ HA-Entities  (generische Plattformen: switch, sensor, binary_sensor,
    inventar-verwaltete Geräte (Dedup über IP/MAC), verwaltet die
    aktivierten Familien und den Scan-Intervall (Default 60 s) und
    ignorierte IPs.
-3. **Inventar-Datei (optional)** — OpenHome (Local) braucht **keine**
+3. **Inventar-Datei (optional)** — NoCloud braucht **keine**
    Inventar-Datei: die Discovery findet die Geräte live. Wer nonetheless
    ein Basis-Inventar pflegen will, legt `inventory.yaml` in
    `<config>/openhome_local/` ab (Vorlage: `devices/inventory.example.yaml`,
@@ -74,7 +74,7 @@ HA-Entities  (generische Plattformen: switch, sensor, binary_sensor,
    `switch`, `sensor`, `binary_sensor`, `climate`, `camera`, `number`,
    `select` und `button` in Home Assistant rendert.
 
-### Konfigurations-Keys (Config-Flow „OpenHome (Local)“)
+### Konfigurations-Keys (Config-Flow „NoCloud“)
 
 | Key | Bedeutung | Default |
 |---|---|---|
@@ -123,9 +123,16 @@ Den Ordner `custom_components/openhome_local` aus diesem Repo nach
 
 1. Home Assistant **neu starten** (REBOOT).
 2. *Einstellungen → Geräte & Dienste → Integration hinzufügen* →
-   **„OpenHome (Local)“** einrichten.
+   **„NoCloud“** einrichten.
 3. Subnet, Familien und Scan-Intervall prüfen; die Entities erscheinen
    automatisch, sobald die Treiber die Geräte erreicht haben.
+
+> **Namensänderung ab v0.2.2:** Das Produkt heißt in der Home-Assistant-UI
+> jetzt **„NoCloud“**. Die technische Domain bleibt `openhome_local`
+> (seit v0.2.1), das Repository bleibt `WieserJulian/OpenHome`. Für die
+> Namensänderung ist keine Migration nötig — bestehende Config-Entries
+> funktionieren unverändert; nur der bisherige Titel bleibt bis zum
+> erneuten Einrichten bestehen.
 
 > **Migration ab v0.2.1 (Domain-Wechsel):** Frühere Versionen verwendeten die
 > Domain `openhome` und haben damit die in HA Core eingebaute `openhome`-
@@ -174,7 +181,7 @@ nicht mit ausgeliefert — es ist optional und bleibt lokal (s. o.).
 
 Zwei Familien brauchen einmalig Schlüssel aus dem jeweiligen
 Hersteller-Konto. **Diese Schlüssel gehören ausschließlich in die
-Konfigurationsdaten von OpenHome (Local) — niemals in `inventory.yaml`,
+Konfigurationsdaten von NoCloud — niemals in `inventory.yaml`,
 Git oder Logs.**
 
 ### Meross (11 Geräte)
@@ -185,7 +192,7 @@ Meross-Geräte sprechen nach der einmaligen Key-Extraktion vollständig lokal
 1. Lokalen Schlüssel (`local key`) pro Gerät aus dem Meross-Konto ziehen —
    z. B. mit der HACS-Integration **meross_lan** (aus dem
    `meross_cloud`-Ökosystem) oder direkt über die Meross-API.
-2. Schlüssel in der Konfiguration von OpenHome (Local) hinterlegen; danach
+2. Schlüssel in der Konfiguration von NoCloud hinterlegen; danach
    steuert die Integration
    die Geräte direkt per lokalem MQTT — die Meross-Cloud ist nur noch für
    Firmware-Updates relevant und kann per Firewall/DNS blockiert werden.
@@ -198,7 +205,7 @@ Neuere Tuya-Firmware exponiert das **Lokale-Netzwerk-Protokoll auf TCP
 1. Local-Keys einmalig aus dem Tuya-Cloud-Konto extrahieren — z. B. mit der
    HACS-Integration **tuya_local** (Nachfolger von LocalTuya) oder über die
    Tuya-IoT-Platform-API.
-2. Keys in der Konfiguration von OpenHome (Local) hinterlegen; der `tuya`-Treiber
+2. Keys in der Konfiguration von NoCloud hinterlegen; der `tuya`-Treiber
    spricht die Geräte danach lokal (verschlüsselter Handshake auf 6668).
 3. Optional: Tuya-Cloud-Domains per DNS-Sinkhole/VLAN blocken — die Geräte
    bleiben lokal funktionsfähig und verlieren nur OTA-Updates.
@@ -209,7 +216,7 @@ via Smart-Life-App könnte die lokale API jedoch öffnen.
 
 ## Nicht lokal steuerbar
 
-Alle Geräte, die OpenHome (Local) **nicht** steuert (Cloud-zwingend, Identität unklar
+Alle Geräte, die NoCloud **nicht** steuert (Cloud-zwingend, Identität unklar
 oder eigener Integration überlassen), sind vollständig mit Begründung in
 **[`docs/EXCLUSIONS.md`](docs/EXCLUSIONS.md)** dokumentiert: 10× Echo,
 Smart-TV/Fire TV, Dreame, Orbit, DREO, BroadLink, SMARTFOX, unbekannte
@@ -252,8 +259,8 @@ Konventionen:
 - **Meross:** ohne einmalige Key-Extraktion keine lokale Ansteuerung.
 - **BL-NET, Samsung-Klimagerät, WiNET-Ofen** werden von ihren bestehenden
   Integrationen (`ta_blnet`, `samsung_ac_local`, `winet`) betreut und
-  sind in der Inventory mit Familie `""` als „nicht durch OpenHome (Local)
-  gesteuert" markiert.
+  sind in der Inventory mit Familie `""` als „nicht durch NoCloud
+  gesteuert“ markiert.
 - **Unbekannte ESP-Geräte** sind nicht zugeordnet und werden erst nach
   Klärung der Identität betrachtet.
 - **Auto-Adopt**: nur Treffer mit *hoher* Erkennungs-Sicherheit werden

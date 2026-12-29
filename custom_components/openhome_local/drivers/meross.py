@@ -1,4 +1,4 @@
-"""Meross family driver for OpenHome — pure local MQTT control.
+"""Meross family driver for NoCloud — pure local MQTT control.
 
 Meross devices (smart plugs, garage door openers, ...) run a small MQTT
 broker *on the device itself* (TCP/1883). Once the per-device local key
@@ -7,7 +7,7 @@ has been extracted from the Meross cloud **once** (see
 fully locally — no cloud connection is required anymore.
 
 Protocol sketch (open protocol, documented e.g. by the ``meross_lan``
-and ``MerossIot`` projects; this driver follows the OpenHome message
+and ``MerossIot`` projects; this driver follows the NoCloud message
 convention):
 
 - MQTT broker on the device, port 1883. Port 80 is only the cloud
@@ -283,7 +283,7 @@ class MerossDriver(BaseDriver):
         namespace: str = "appliance",
         messageid: str | None = None,
     ) -> dict:
-        """Build the Meross-style header (OpenHome field convention)."""
+        """Build the Meross-style header (NoCloud field convention)."""
         return {
             "namespace": namespace,
             "messageid": messageid or uuid.uuid4().hex,
@@ -535,7 +535,7 @@ class MerossDriver(BaseDriver):
     def _parse_state(
         self, device: OpenHomeDevice, messages: list[dict]
     ) -> list[OpenHomeEntity]:
-        """Turn decoded MQTT messages into OpenHome entities (stable keys)."""
+        """Turn decoded MQTT messages into NoCloud entities (stable keys)."""
         out: dict[str, OpenHomeEntity] = {}
         for message in messages:
             payload = message.get("payload")

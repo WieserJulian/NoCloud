@@ -1,6 +1,6 @@
 # Entdeckung & Übernahme (Discovery & Adoption)
 
-OpenHome (Local) findet seine Geräte **on the fly**: ein Setup-Sweep scannt bei
+NoCloud findet seine Geräte **on the fly**: ein Setup-Sweep scannt bei
 jedem Setup/Neustart das LAN, identifiziert unbekannte Hosts per
 Fingerprinting und übernimmt sie — je nach Konfidenz automatisch oder als
 Vorschlag. Ein festes Inventar ist **optional** (siehe README). Dieses
@@ -44,7 +44,7 @@ werden übersprungen.
 
 ## Fingerprinting
 
-Für unbekannte Hosts macht OpenHome (Local) **ein** HTTP-`GET /` auf den offenen
+Für unbekannte Hosts macht NoCloud **ein** HTTP-`GET /` auf den offenen
 Web-Ports (80/443, Timeout 2 s, max. ~8 KB Antwort, Parallelität begrenzt)
 und gleicht den Banner mit einer Signatur-Tabelle ab:
 
@@ -141,7 +141,7 @@ erscheint danach wieder als Kandidat).
 
 ## Grundregel & Grenzen
 
-- **Vertrauensentscheidung:** OpenHome (Local) steuert nur truly lokal Steuerbare.
+- **Vertrauensentscheidung:** NoCloud steuert nur truly lokal Steuerbare.
   Cloud-pflichtige Geräte (Echo, Smart-TV, …) bitte **ablehnen** — siehe
   [`EXCLUSIONS.md`](EXCLUSIONS.md).
 - Die **Discovery ist die Source of Truth**: übernommene Geräte leben in

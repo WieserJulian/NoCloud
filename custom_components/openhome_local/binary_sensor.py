@@ -1,4 +1,4 @@
-"""Binary sensor platform for OpenHome."""
+"""Binary sensor platform for NoCloud."""
 from __future__ import annotations
 
 from homeassistant.components.binary_sensor import BinarySensorEntity

@@ -1,6 +1,6 @@
-"""Shared base class for OpenHome Home Assistant entities.
+"""Shared base class for NoCloud Home Assistant entities.
 
-Every OpenHome entity wraps an :class:`OpenHomeEntity` from the hub engine.
+Every NoCloud entity wraps an :class:`OpenHomeEntity` from the hub engine.
 The engine mutates those objects *in place*, so wrappers always see fresh
 state without being recreated.
 """
@@ -42,7 +42,7 @@ def device_info_for(hub, entity: OpenHomeEntity) -> dict | None:
 
 
 class OpenHomeEntityBase(Entity):
-    """Common behaviour for all OpenHome entities."""
+    """Common behaviour for all NoCloud entities."""
 
     _attr_should_poll = False
 

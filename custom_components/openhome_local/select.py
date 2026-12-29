@@ -1,4 +1,4 @@
-"""Select platform for OpenHome."""
+"""Select platform for NoCloud."""
 from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity

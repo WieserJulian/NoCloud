@@ -1,4 +1,4 @@
-"""Climate platform for OpenHome.
+"""Climate platform for NoCloud.
 
 Renders ``EntityType.CLIMATE`` entities generically. Family drivers are
 expected to provide these attributes on the entity (all optional):
