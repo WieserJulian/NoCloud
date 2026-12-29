@@ -1,6 +1,6 @@
 {
   "name": "NoCloud",
-  "documentation": "https://github.com/WieserJulian/OpenHome",
+  "documentation": "https://github.com/WieserJulian/NoCloud",
   "readme": "README.md",
   "homeassistant": "2025.1.0",
   "version": "0.2.2",
