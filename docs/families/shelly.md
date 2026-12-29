@@ -130,6 +130,6 @@ Offline, ohne echten Netzwerkzugriff (der gesamte HTTP-Vorlauf ist in
 `ShellyDriver._request_json` gebündelt und wird in den Tests gemockt):
 
 ```bash
-cd OpenHome
+cd NoCloud
 python3 -m pytest tests/test_shelly.py -q
 ```

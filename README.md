@@ -112,7 +112,7 @@ Signatur-Tabelle, Beispiele und Grenzen:
 
 **Variante A — HACS (empfohlen):**
 Dieses Repo als benutzerdefinierte Repository in HACS eintragen
-(Kategorie *Integration*, Repository `WieserJulian/OpenHome`) und installieren.
+(Kategorie *Integration*, Repository `WieserJulian/NoCloud`) und installieren.
 
 **Variante B — manuell:**
 Den Ordner `custom_components/openhome_local` aus diesem Repo nach
@@ -129,10 +129,14 @@ Den Ordner `custom_components/openhome_local` aus diesem Repo nach
 
 > **Namensänderung ab v0.2.2:** Das Produkt heißt in der Home-Assistant-UI
 > jetzt **„NoCloud“**. Die technische Domain bleibt `openhome_local`
-> (seit v0.2.1), das Repository bleibt `WieserJulian/OpenHome`. Für die
-> Namensänderung ist keine Migration nötig — bestehende Config-Entries
-> funktionieren unverändert; nur der bisherige Titel bleibt bis zum
-> erneuten Einrichten bestehen.
+> (seit v0.2.1). Für die Namensänderung ist keine Migration nötig —
+> bestehende Config-Entries funktionieren unverändert; nur der bisherige
+> Titel bleibt bis zum erneuten Einrichten bestehen.
+
+> **Repository umbenannt ab v0.2.3:** Das GitHub-Repository heißt jetzt
+> `WieserJulian/NoCloud` (zuvor `WieserJulian/OpenHome`). GitHub leitet
+> die alte URL weiter; sollte ein Tool den Redirect nicht folgen, in
+> HACS einfach die Repository-URL auf `WieserJulian/NoCloud` ändern.
 
 > **Migration ab v0.2.1 (Domain-Wechsel):** Frühere Versionen verwendeten die
 > Domain `openhome` und haben damit die in HA Core eingebaute `openhome`-
@@ -227,7 +231,7 @@ ESP-Geräte, 5× Tuya-Cloud-only, ein Smartphone sowie BL-NET/Samsung-AC/WINET
 
 ```bash
 # Tests (benötigt pytest; PyYAML optional — sonst Skip der Inventory-Tests)
-cd OpenHome
+cd NoCloud
 python3 -m pytest tests -q
 
 # inventory.yaml aus dem Audit-JSON neu erzeugen

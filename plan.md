@@ -1,6 +1,6 @@
 # NoCloud (Domain `openhome_local`) — Plan: Status & Todos
 
-Stand: 28.12.2026 (v0.2.2 — Rebrand: Display-Name „NoCloud"; Domain `openhome_local` + Repo-Name unverändert)
+Stand: 29.12.2026 (v0.2.3 — GitHub-Repository umbenannt in `WieserJulian/NoCloud`; Domain `openhome_local` unverändert)
 
 Hub-artige Home-Assistant-Custom-Integration, die die beim Netzwerk-Audit
 (108 Geräte in 192.168.1.0/24, 26.12.2026) gefundenen Geräte
@@ -9,7 +9,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 
 ---
 
-## ✅ Status: fertig (v0.2.2 — Rebrand „NoCloud" + Release)
+## ✅ Status: fertig (v0.2.3 — Repo-Rename + Release)
 
 ### Kern (Pure Logic, ohne HA-Import testbar)
 | Datei | Inhalt |
@@ -61,7 +61,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - 37 Cloud-only-Geräte (Echo ×10, Smart-TV, Fire TV, Dreame, Orbit, DREO ×2, BroadLink, SMARTFOX, ESP ×3, Smartphone, Tuya ohne 6668 ×5)
 
 ### Veröffentlichung (28.12.2026)
-- GitHub (öffentlich): https://github.com/WieserJulian/OpenHome — MIT-Lizenz (bereits auf GitHub angelegt), Remote `origin` gesetzt
+- GitHub (öffentlich): https://github.com/WieserJulian/NoCloud — MIT-Lizenz (bereits auf GitHub angelegt), Remote `origin` gesetzt; Repository umbenannt `OpenHome` → `NoCloud` (29.12.2026, v0.2.3)
 - HACS: `hacs.json`/`manifest.json` auf Version **0.2.0** (Discovery-Übernahme + Setup-Sweep), Tag `v0.2.0`
 - **Inventar bleibt lokal**: das echte `devices/inventory.yaml` (IPs/MACs/Namen) wird per `.gitignore` aus dem Repo ausgeschlossen und nie committet; ausgeliefert wird nur `devices/inventory.example.yaml` (fiktive Geräte), das `tests/test_inventory.py` validiert. Die Integration findet Geräte ohne Inventar-Datei per Setup-Sweep (+ Übernahme-Services).
 - **Privacy-Sweep (abgeschlossen)**: keine echten IPs/MACs/Gerätenamen/Personal-Emails mehr in Docs, Tests, Code-Kommentaren, Skripten oder README (auch Kurzform-IPs eliminiert); `ONVIF_BROKEN_IPS`, `_IP_HINTS` und `DEFAULT_IGNORED_IPS` werden **leer** ausgeliefert (Mechanismus bleibt, User pflegt lokale Werte); Test-Fixtures auf fiktive Slots gemappt
@@ -85,7 +85,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - **Council-Befund zu „NoCloud"**: als *Name* schwach — generische Negations-Sprache (GitHub-Topic `nocloud`, `#NoCloud`-Hashtag in der HA-Community), nicht ownable; Kollision mit cloud-init-NoCloud-Datasource. Als *Keyword* (local-first, no cloud) stark. Die Kollisions des Bestandsteils „OpenHome" (openhome.org = UPnP-Audio-Standard, openhome.com = AI-Voice-SDK) wiegt nicht: andere Zielgruppe, keine Trademark-Verflechtung.
 - **User-Entscheid (Override der Council-Empfehlung „kein Rebrand")**: Der Display-Name wird zu **„NoCloud"** — bewusst auf der günstigsten, umkehrbaren Schicht (nur Beschriftung, keine Struktur).
 - **Umfang v0.2.2 (nur Display-Ebene)**: `manifest.json` + `hacs.json` (Name), Config-Flow-UI-Strings (`strings.json` + `translations/de.json`, Key-Sets unverändert), Config-Entry-Titel (`config_flow.py`), Default-Gerätename bei Übernahme („NoCloud <familie> <oktett>"), Log-Meldungen, Code-Doku-Strings, deutsche Prospekt-Doku (README + `docs/`), Skripte, `inventory.example.yaml`.
-- **Technische Identitäten bleiben unverändert**: Domain `openhome_local`, Ordner `custom_components/openhome_local/`, Klassenamen (`OpenHomeDevice`, `OpenHomeHub`, …), Logger, Service-/Event-Namen, Repo-Name WieserJulian/OpenHome. **Keine Migration nötig** — bestehende Config-Entries funktionieren unverändert; nur der alte Entry-Titel bleibt bis zum erneuten Einrichten bestehen.
+- **Technische Identitäten bleiben unverändert**: Domain `openhome_local`, Ordner `custom_components/openhome_local/`, Klassenamen (`OpenHomeDevice`, `OpenHomeHub`, …), Logger, Service-/Event-Namen, Repo-Name WieserJulian/OpenHome (später, ab v0.2.3, umbenannt in `WieserJulian/NoCloud`). **Keine Migration nötig** — bestehende Config-Entries funktionieren unverändert; nur der alte Entry-Titel bleibt bis zum erneuten Einrichten bestehen.
 - **Entscheidungsregel (aus dem Council, beibehalten)**: nur umbenennen bei Beweis eines Schadens (Trademark-Einwand, echte Nutzerverwirrung), nie aus Präferenz; Domain niemals aus Kosmetikgründen ändern; vor jedem Rename Kandidat und Bestand mit gleicher Strenge prüfen.
 - **Nächster Hebel bleibt Discoverability**: Keywords (local-first, no cloud, #NoCloud) in Repo-Beschreibung/HACS-Tags nutzen; Validierung mit 1–2 echten HA-Community-Nutzern.
 
@@ -94,6 +94,15 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - **Verifikation (alles grün, eigenständig geprüft)**: 624/624 pytest (~3 s, offline), `compileall` sauber, `bash -n` deploy-Skript OK, JSON-Validierung (Key-Sets strings ≡ de identisch, Versionen konsistent 0.2.2, Domain `openhome_local`, Logger intact), Privacy-Scan (53 geänderte Dateien gegen 108 echte IPs + 106 MACs → 0 Treffer), Sweep: kein eigenständiges „OpenHome" mehr in Code/Tests/Skripten/Docs außer Klassennamen, Schema-Referenzen, Repo-URLs, `cd OpenHome`-Blöcken
 - **Review**: Reviewer-Agent (statisch, ohne Shell) über den kompletten Diff → **Freigabe nach zwei MINOR-Fixes** (beide README): historischer Entry-Titel in der v0.2.1-Migrations-Notiz wiederhergestellt („OpenHome (Local)"), irreführende Formulierung in der v0.2.2-Notiz korrigiert (alter Titel bleibt bis zum erneuten Einrichten bestehen — HA färbt bestehende Entries nicht um). Identitäten, JSON, Tests, Privacy: alles unbeanstandet
 - **Release (durchgeführt)**: Commit `e6aa554` (53 Dateien, +160/−137) + annotierter Tag `v0.2.2` + Push `main` + Tag auf GitHub; Review-Fixes (README-Notizen + Quote-Konsistenz) sind im Release-Commit enthalten; `devices/inventory.yaml` bleibt gitignored und unberührt
+
+### v0.2.3: GitHub-Repository umbenannt `OpenHome` → `NoCloud` (29.12.2026)
+- **Urache**: User hat das GitHub-Repository auf `WieserJulian/NoCloud` umbenannt — der Repo-Name zieht dem seit v0.2.2 gültigen Display-Namen nach. Domain `openhome_local` bleibt unverändert (Entscheidungsregel: Domain niemals aus Kosmetikgründen ändern).
+- **Vorbefund**: User hatte `hacs.json` (documentation-URL) direkt auf GitHub gepflegt (Commit `a6bbdcb`); lokal per Fast-Forward übernommen, Remote `origin` auf die neue URL umgestellt.
+- **Umfang**: `manifest.json` + `hacs.json` (documentation-URL, Versions-Bump 0.2.2 → 0.2.3), README (HACS-Anleitung, neue Rename-Notiz, `cd NoCloud` im Dev-Block), `docs/families/tuya.md` + `docs/families/shelly.md` (`cd NoCloud`)
+- **Kompatibilität**: GitHub leitet die alte URL weiter (Redirect); bestehende Klone/Installationen funktionieren unverändert.
+- **Verifikation**: 624/624 pytest, `compileall`, JSON-Validierung (Versionen konsistent 0.2.3), Privacy-Scan, Sweep (keine lebenden Alt-Namen-Referenzen mehr)
+- **GitHub-Metadaten**: Beschreibung + Topics gesetzt (local-first/no-cloud-Keywords, Council-Empfehlung); GitHub-Release `v0.2.3` mit Notizen angelegt
+- **Release**: Commit + annotierter Tag `v0.2.3` + Push `main` + Tag
 
 ---
 

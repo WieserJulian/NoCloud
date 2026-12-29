@@ -141,7 +141,7 @@ eine leere Liste.
 ## Test
 
 ```bash
-cd OpenHome && python3 -m pytest tests/test_tuya.py -q
+cd NoCloud && python3 -m pytest tests/test_tuya.py -q
 ```
 
 Offline-Synthetik (keine Netzwerkzugriffe): Frame-Packing/-Unpacking,
