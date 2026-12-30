@@ -1,7 +1,7 @@
 {
   "domain": "openhome_local",
   "name": "NoCloud",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "documentation": "https://github.com/WieserJulian/NoCloud",
   "codeowners": ["@WieserJulian"],
   "dependencies": [],
@@ -13,5 +13,6 @@
   "iot_class": "local_polling",
   "config_flow": true,
   "integration_type": "hub",
+  "homeassistant": "2025.1.0",
   "loggers": ["openhome_local"]
 }

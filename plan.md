@@ -1,6 +1,6 @@
 # NoCloud (Domain `openhome_local`) — Plan: Status & Todos
 
-Stand: 29.12.2026 (v0.2.3 — GitHub-Repository umbenannt in `WieserJulian/NoCloud`; Domain `openhome_local` unverändert)
+Stand: 30.12.2026 (v0.2.4 — Config-Flow-Fix: Setup-Absenden scheiterte an „value should be a string")
 
 Hub-artige Home-Assistant-Custom-Integration, die die beim Netzwerk-Audit
 (108 Geräte in 192.168.1.0/24, 26.12.2026) gefundenen Geräte
@@ -9,7 +9,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 
 ---
 
-## ✅ Status: fertig (v0.2.3 — Repo-Rename + Release)
+## ✅ Status: fertig (v0.2.4 — Config-Flow-Fix + Release)
 
 ### Kern (Pure Logic, ohne HA-Import testbar)
 | Datei | Inhalt |
@@ -50,7 +50,7 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - Limitation (dokumentiert): ein auto-übernommenes Gerät lässt sich nicht per `reject_device` entfernen (Config-Entry-Eintrag manuell löschen)
 
 ### Verifikation (alles grün)
-- **624/624 pytest** — komplett offline, kein echter Netzwerkzugriff (v0.1.0: 500; + Setup-Sweep/Review-Fixes: 565; + Camera-Fixes H1/H2/M1: 596; + B4/B5-Härtung: 624)
+- **651/651 pytest** — komplett offline, kein echter Netzwerkzugriff (v0.1.0: 500; + Setup-Sweep/Review-Fixes: 565; + Camera-Fixes H1/H2/M1: 596; + B4/B5-Härtung: 624; + Config-Flow-Regressionstests: 651)
 - `compileall` sauber, alle JSONs validiert (strings.json ≡ translations/de.json, Key-Sets identisch)
 - Smoke: Inventory lädt, Hub mit 7 Treibern konstruierbar, **68 pollbare Geräte**, keine Familie ohne Treiber
 - Integrationsschlichter erledigt: Climate-Key-Mapping (`hvac_mode`→`climate:main`), Inventory-Wrapper im Registry, Manifest-Requirements
@@ -103,6 +103,14 @@ gesteuert, Cloud-only-Geräte sind dokumentiert (`docs/EXCLUSIONS.md`).
 - **Verifikation**: 624/624 pytest, `compileall`, JSON-Validierung (Versionen konsistent 0.2.3), Privacy-Scan, Sweep (keine lebenden Alt-Namen-Referenzen mehr)
 - **GitHub-Metadaten**: Beschreibung + Topics gesetzt (local-first/no-cloud-Keywords, Council-Empfehlung); GitHub-Release `v0.2.3` mit Notizen angelegt
 - **Release**: Commit + annotierter Tag `v0.2.3` + Push `main` + Tag
+
+### v0.2.4: Config-Flow-Fix — Absenden scheiterte an „value should be a string" (30.12.2026)
+- **Symptom**: Das Absenden des Einrichtungs-Formulars scheiterte an einem Validierungsfehler („value should be a string") — im UI zunächst dem Familien-Feld (Mehrfachauswahl) zugeschrieben.
+- **Ursache (bestätigt, mit Empirie)**: voluptuous validiert den `default` eines Feldes gegen dessen Validator, wenn der Key beim Absenden fehlt. Das Feld `ignored_ips` ist als Textfeld (`cv.string`) definiert, hatte aber einen **Listen**-Default — `DEFAULT_IGNORED_IPS = []` im User-Flow, die gespeicherte `list[str]` im Options-Flow. `cv.string` wirft für Listen exakt „value should be a string"; HA ordnet den Fehler per `error.path` dem Feld zu. Reproduziert mit echtem voluptuous 0.15.2 (isoliertes venv): Key weglassen + Listen-Default → genau dieser Fehler; String-Default → bestanden. `cv.multi_select` kann diese Meldung nie erzeugen (nur „Not a list" / „<wert> is not a valid option") — das Familien-Feld war unbeschadet (Zurechnung im UI ein Missverständnis).
+- **Fix** (`config_flow.py`): neuer Helper `_ignored_ips_default()` normalisiert `None`/`str`/Iterable auf einen kommagetrennten **String** als Formular-Default; gespeichert wird weiterhin `list[str]` (`DEFAULT_IGNORED_IPS` unverändert, Consumer unberührt). Bestehende Entries funktionieren unverändert — **keine Migration**.
+- **Tests**: neue Datei `tests/test_config_flow.py` — 27 Offline-Regressionstests mit funktionalen HA/voluptuous-Stubs (Schema-Default-Validierung, Options-Flow-Plumbing, User-/Options-Flow-Tests); Suite jetzt **651/651**.
+- **Versions-Bump**: `manifest.json` + `hacs.json` auf **0.2.4**; `manifest.json` ergänzt um `homeassistant`-Mindestversion **2025.1.0** (konsistent zu README-Badge + `hacs.json`).
+- **Release**: Commit + annotierter Tag `v0.2.4` + Push `main` + Tag; GitHub-Release mit deutschen Notizen.
 
 ---
 

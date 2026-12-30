@@ -33,6 +33,25 @@ _LOCAL_FAMILY_OPTIONS = {
 }
 
 
+def _ignored_ips_default(value: object) -> str:
+    """Normalize a stored ``ignored_ips`` value into the form's string default.
+
+    Config entries store ``ignored_ips`` as ``list[str]`` (parsed from the
+    comma-separated form input by :func:`_parse_ignored_ips`), but the form
+    field validates with ``cv.string``. Passing the stored LIST as the form
+    default makes HA's schema validation reject the submit with a
+    "field should be a string"-type error — so convert to a comma-separated
+    string for display. Accepts ``None``, ``str`` and any iterable of IPs.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return ", ".join(str(item) for item in value)
+    return str(value)
+
+
 def _user_schema(defaults: dict | None = None) -> vol.Schema:
     defaults = defaults or {}
     return vol.Schema(
@@ -52,7 +71,12 @@ def _user_schema(defaults: dict | None = None) -> vol.Schema:
             ): cv.multi_select(_LOCAL_FAMILY_OPTIONS),
             vol.Optional(
                 CONF_IGNORED_IPS,
-                default=defaults.get(CONF_IGNORED_IPS, DEFAULT_IGNORED_IPS),
+                # stored value is list[str]; the cv.string field needs a
+                # string default (user flow: DEFAULT_IGNORED_IPS list,
+                # options flow: the stored list from the merged entry)
+                default=_ignored_ips_default(
+                    defaults.get(CONF_IGNORED_IPS, DEFAULT_IGNORED_IPS)
+                ),
             ): cv.string,
             vol.Optional(
                 CONF_AUTO_ADOPT,
